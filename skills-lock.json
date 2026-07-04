@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "skills": {
+    "pymoo": {
+      "source": "k-dense-ai/claude-scientific-skills",
+      "sourceType": "github",
+      "skillPath": "skills/pymoo/SKILL.md",
+      "computedHash": "c79e4418606d8c93893ea62aae3a6cccbd3431ec0d9c360ab615227f0add1b8e"
+    },
+    "pyomo": {
+      "source": "tondevrel/scientific-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/pyomo/SKILL.md",
+      "computedHash": "92210aa0ed344e46f1c68bf3bcd5541aab69e4f8ec107870441dfe457b93b846"
+    },
+    "simpy": {
+      "source": "k-dense-ai/claude-scientific-skills",
+      "sourceType": "github",
+      "skillPath": "skills/simpy/SKILL.md",
+      "computedHash": "2aacd2a8b7ffba2367e05f579f4f6e721209d3c2defc337ba3e2a21cfd9baaa2"
+    }
+  }
+}

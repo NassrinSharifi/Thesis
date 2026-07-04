@@ -1,0 +1,1086 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{geometry}
+\usepackage{parskip}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+
+\title{Mathematical Formulation: Multi-Objective Optimization of\\
+Prefabricated Steel Gridshell Construction}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+% ============================================================
+% CHANGELOG (relative to v1)
+% ============================================================
+% [MOD-1] a_t (site-active binary) REMOVED throughout.
+%         Replaced by w_t for crew gating (C19a).
+%         C19b and C20 removed as redundant / dependent on a_t.
+% [MOD-2] C14 REMOVED. Path B transport gating now achieved
+%         implicitly by C27c + C30a together, without a_t or z_t.
+% [MOD-3] C30d REMOVED (was a_t >= u^B_t; both roles eliminated).
+% [MOD-4] Crane idle penalty term REMOVED from F1.
+%         Parameter c_idle removed.
+% [MOD-5] F3 (carbon emissions) REMOVED entirely.
+%         All emission parameters removed (eps_L, eps_W, eps_A,
+%         eps_B, eps_cr). Novel Candidate 5 and Open Question 1
+%         removed from Section 1.7.
+% [MOD-6] C24 GENERALISED from hardcoded indices {2,11} to
+%         k > min(K), Gamma_{k-1, max(L)}.
+% [MOD-7] C30b GENERALISED from Gamma_{2,11} to
+%         Gamma_{max(K), max(L)}.
+% [MOD-8] Section 1.4 preamble updated: three objectives -> two;
+%         NSGA-III/MOEA/D -> NSGA-II.
+% [MOD-9] Assumption 8 updated for generalised C24.
+%         New Assumption 9 added for alpha-weight deactivation rule.
+% [MOD-10] C28a/C29a/C30a Big-M inequalities REPLACED with a tight
+%          linear equality S_s = T_max + 1 - sum_t zeta^s_t, using
+%          new cumulative activity indicators zeta^P_t, zeta^A_t,
+%          zeta^B_t (C27d). Motivated by weak LP relaxation
+%          observed under CBC (T_max coefficient multiplying a
+%          binary produced a near-non-binding bound for every
+%          inactive day). C28b, C28c, C29b, C29c, C30b, C30c
+%          unchanged. Assumption 9 narrowed to apply only to the
+%          remaining one-sided stage-finish inequalities
+%          (C28b, C29b).
+% ============================================================
+
+\section{Mathematical Formulation}
+
+% ------------------------------------------------------------
+\subsection{Sets and Indices}
+% ------------------------------------------------------------
+
+\begin{longtable}{p{4.2cm} p{8.0cm} p{1.8cm}}
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Unit} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$t \in T = \{1,\ldots,T_{\max}\}$
+  & Discrete time period (day); $\tau$ used as summation index
+    over time
+  & [day] \\[4pt]
+$m \in M$
+  & Module type; $|M|=216$ (types M0--M215, one per half-slice)
+  & $[-]$ \\[4pt]
+$k \in K = \{1,2\}$
+  & Half-slice index; instance $(m,k)$ is one physical module of
+    type $m$ in slice $k$
+  & $[-]$ \\[4pt]
+$p \in P$
+  & Plate group type (identical-by-area classification);
+    $|P|=237$ (labels P-0--P-236)
+  & $[-]$ \\[4pt]
+$\ell \in L = \{0,\ldots,11\}$
+  & Installation level; defines on-site assembly precedence
+    within a half-slice
+  & $[-]$ \\[4pt]
+$M_\ell \subseteq M$
+  & Subset of module types assigned to installation level $\ell$;
+    $|M_\ell|=18\ \forall\ell$; $\{M_\ell\}$ partitions $M$
+  & $[-]$ \\[4pt]
+$A = M \times K$
+  & Set of all physical module instances; $|A|=432$
+  & $[-]$ \\
+\end{longtable}
+
+% ------------------------------------------------------------
+\subsection{Parameters}
+% ------------------------------------------------------------
+
+\subsubsection*{Structural Parameters (derived from data)}
+
+\begin{longtable}{p{3.2cm} p{9.0cm} p{1.8cm}}
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Unit} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$a_{mp} \in \{0,1\}$
+  & Composition parameter: 1 if an edge of module type $m$ uses
+    a plate of group $p$;
+    $\sum_{p \in P} a_{mp} = 4\ \forall m$
+    (four distinct groups per module, validated against data)
+  & $[-]$ binary \\[4pt]
+$\ell(m)$
+  & Installation level of module type $m$; encoded as a generic
+    predecessor relation to allow future relaxation of strict
+    level ordering
+  & $[-]$ \\[4pt]
+$N_m$
+  & Total number of instances of module type $m$ in the full
+    structure; $N_m = 2\ \forall m$ (one per half-slice)
+  & $[-]$ \\[4pt]
+$v^{\mathrm{mod}}_m$
+  & Volume of one module of type $m$;
+    range $[0.003,\,1.102]\ \mathrm{m}^3$
+  & $[\mathrm{m}^3]$ \\[4pt]
+$v^{\mathrm{pl}}_p$
+  & Volume of one plate of group $p$;
+    $v^{\mathrm{pl}}_p = A_p\cdot\theta\cdot 10^{-9}$
+    where $A_p$ is plate area in mm$^2$ and $\theta = 7.5$ mm
+  & $[\mathrm{m}^3]$ \\[4pt]
+$\theta$
+  & Plate thickness (fixed); $\theta = 7.5$ mm
+    \textbf{[ASSUMPTION]} --- verified against structure design;
+    no thickness column in the data file; value adopted from
+    project specification
+  & [mm] \\[4pt]
+$D_p$
+  & Total plate demand of group $p$ over the full structure;
+    $D_p = \sum_{m \in M} a_{mp}\,N_m \in \{4,8\}$
+    (validated: 0 violations)
+  & $[-]$ \\
+\end{longtable}
+
+\subsubsection*{Operational and Economic Parameters}
+
+\begin{longtable}{p{3.2cm} p{9.0cm} p{1.8cm}}
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Unit} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$\kappa$
+  & Cutting capacity per production line
+  & [plates day$^{-1}$] \\[4pt]
+$\bar{L}$
+  & Maximum number of simultaneously active production lines
+  & $[-]$ \\[4pt]
+$Q^{\mathrm{fac}}$
+  & Factory plate-inventory volume capacity
+    (hard constraint, end-of-day)
+  & $[\mathrm{m}^3]$ \\[4pt]
+$H$
+  & Working-day length; used to convert true hour-level effort
+    into person-day equivalents; e.g.\ $H = 8$ h
+    \textbf{[ASSUMPTION]} --- daily-resolution MILP;
+    recalibrate via parameter $H$ without restructuring the model
+  & [h day$^{-1}$] \\[4pt]
+$e^{\mathrm{fac}}$
+  & Welder effort required to complete one module at the factory,
+    expressed in person-day equivalents:
+    $e^{\mathrm{fac}} = (\text{true effort in person-hours})/H$
+  & [welder-days] \\[4pt]
+$\bar{W}$
+  & Maximum number of welders available per day
+  & $[-]$ \\[4pt]
+$q^A,\,q^B$
+  & Truck volume capacity on Path A (factory$\to$warehouse) and
+    Path B (warehouse$\to$site)
+  & $[\mathrm{m}^3]$ \\[4pt]
+$\mu^A,\,\mu^B$
+  & Minimum load per dispatched truck on Path A / B; a truck may
+    not be dispatched below this load
+    \textbf{[ASSUMPTION]} --- enforced in aggregate
+    (mean load $\geq \mu$); individual bin-packing not modelled
+  & $[\mathrm{m}^3]$ \\[4pt]
+$\bar{N}^A,\,\bar{N}^B$
+  & Maximum trucks available per day on Path A / B
+    (separate fleets)
+  & $[-]$ \\[4pt]
+$L_A,\,L_B$
+  & Transport lead time on Path A / B
+    ($L_A,L_B \in \mathbb{Z}_{\geq 0}$, default $L_A=L_B=0$);
+    adjustable without restructuring the model
+  & [day] \\[4pt]
+$Q^{\mathrm{wh}}$
+  & Warehouse module-inventory volume capacity
+  & $[\mathrm{m}^3]$ \\[4pt]
+$Q^{\mathrm{st}}$
+  & Site module-inventory volume capacity
+  & $[\mathrm{m}^3]$ \\[4pt]
+$e^{\mathrm{site}}$
+  & Assembly-crew effort per module on site,
+    in person-day equivalents
+  & [crew-days] \\[4pt]
+$\bar{C}$
+  & Maximum assembly crew available per day
+  & $[-]$ \\[4pt]
+$c^L$
+  & Production-line operating cost
+  & [EUR (line-day)$^{-1}$] \\[4pt]
+$c^W$
+  & Welder cost
+  & [EUR (welder-day)$^{-1}$] \\[4pt]
+$c^A,\,c^B$
+  & Truck operating cost per trip on Path A / B
+  & [EUR trip$^{-1}$] \\[4pt]
+$c^C$
+  & Assembly-crew cost
+  & [EUR (crew-day)$^{-1}$] \\[4pt]
+$c^{\mathrm{cr}}$
+  & Crane operating cost per active assembly day
+  & [EUR day$^{-1}$] \\[4pt]
+$h^{\mathrm{pl}}$
+  & Holding cost for factory plate inventory
+  & [EUR (m$^3$ day)$^{-1}$] \\[4pt]
+$h^{\mathrm{wh}}$
+  & Holding cost for warehouse module inventory
+  & [EUR (m$^3$ day)$^{-1}$] \\[4pt]
+$h^{\mathrm{st}}$
+  & Holding cost for site module inventory
+  & [EUR (m$^3$ day)$^{-1}$] \\[4pt]
+$\alpha^{\mathrm{fac}},\alpha^{\mathrm{wh}},\alpha^{\mathrm{site}}$
+  & Duration weights for factory, warehouse, and site stages;
+    default: $\alpha^{\mathrm{site}}=1.0$,
+    $\alpha^{\mathrm{fac}}=\alpha^{\mathrm{wh}}=0.25$;
+    all three are explicit parameters adjustable by the
+    decision-maker. When any weight is set to zero, the
+    corresponding stage constraints and variables must be
+    deactivated (see Assumption~9)
+  & $[-]$ \\[4pt]
+$T_{\max}$
+  & Planning horizon (conservative upper bound, computed and
+    exposed as parameter)
+  & [day] \\[4pt]
+$c^{su}$
+  & Setup cost incurred each time a plate group transitions
+    from idle to active on the cutting floor; charged once per
+    group per activation event regardless of the number of
+    lines involved \textbf{[ASSUMPTION]} --- per-line sequence
+    tracking is not possible at daily resolution without
+    explicit line-assignment variables; this aggregate proxy
+    is consistent with the existing modeling abstraction
+  & [EUR setup$^{-1}$] \\[4pt]
+\end{longtable}
+
+% ------------------------------------------------------------
+\subsection{Decision Variables}
+% ------------------------------------------------------------
+
+% [MOD-1] a_t has been removed. It previously indicated whether
+% the construction site was active on day t. Its crew-gating role
+% is now fulfilled by w_t (C19a); its transport-gating role has
+% been removed entirely (C14 deleted; see MOD-2).
+
+\begin{longtable}{p{3.2cm} p{6.0cm} p{3.0cm} p{1.5cm}}
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Domain} & \textbf{Unit} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$n^L_t$
+  & Active production lines on day $t$
+  & $\mathbb{Z}_{\geq 0},\ \leq \bar{L}$
+  & $[-]$ \\[4pt]
+$q_{pt}$
+  & Plates of group $p$ cut on day $t$
+  & $\mathbb{Z}_{\geq 0}$
+  & $[-]$ \\[4pt]
+$I^{\mathrm{pl}}_{pt}$
+  & Factory plate inventory of group $p$, end of day $t$
+  & $\mathbb{Z}_{\geq 0}$
+  & $[-]$ \\[4pt]
+$g^W_t$
+  & Welders assigned to factory assembly on day $t$
+  & $\mathbb{Z}_{\geq 0},\ \leq \bar{W}$
+  & $[-]$ \\[4pt]
+$y_{mt}$
+  & Modules of type $m$ completed at the factory on day $t$
+  & $\mathbb{Z}_{\geq 0}$
+  & $[-]$ \\[4pt]
+$I^{\mathrm{FM}}_{mt}$
+  & Factory finished-module buffer for type $m$, end of day $t$
+  & $\mathbb{Z}_{\geq 0}$
+  & $[-]$ \\[4pt]
+$s^A_{mt}$
+  & Modules of type $m$ shipped on Path A on day $t$
+  & $\mathbb{Z}_{\geq 0}$
+  & $[-]$ \\[4pt]
+$n^A_t$
+  & Trucks dispatched on Path A on day $t$
+  & $\mathbb{Z}_{\geq 0},\ \leq \bar{N}^A$
+  & $[-]$ \\[4pt]
+$I^{\mathrm{WH}}_{mt}$
+  & Warehouse inventory for module type $m$, end of day $t$
+  & $\mathbb{Z}_{\geq 0}$
+  & $[-]$ \\[4pt]
+$s^B_{mt}$
+  & Modules of type $m$ shipped on Path B on day $t$
+  & $\mathbb{Z}_{\geq 0}$
+  & $[-]$ \\[4pt]
+$n^B_t$
+  & Trucks dispatched on Path B on day $t$
+  & $\mathbb{Z}_{\geq 0},\ \leq \bar{N}^B$
+  & $[-]$ \\[4pt]
+$I^{\mathrm{ST}}_{mt}$
+  & Site module inventory for type $m$, end of day $t$
+  & $\mathbb{Z}_{\geq 0}$
+  & $[-]$ \\[4pt]
+$x_{mkt}$
+  & 1 if instance $(m,k)$ is assembled on site on day $t$;
+    0 otherwise
+  & $\{0,1\}$
+  & $[-]$ \\[4pt]
+$g^C_t$
+  & Assembly crew members assigned on day $t$
+  & $\mathbb{Z}_{\geq 0},\ \leq \bar{C}$
+  & $[-]$ \\[4pt]
+$w_t$
+  & 1 if the crane is operating (active assembly) on day $t$;
+    0 otherwise. Together with C25--C26, this is an exact
+    indicator of assembly activity, replacing $a_t$
+  & $\{0,1\}$
+  & $[-]$ \\[4pt]
+$u^P_t,\,u^A_t,\,u^B_t$
+  & Activity indicators: production / Path A / Path B active
+    on day $t$
+  & $\{0,1\}$
+  & $[-]$ \\[4pt]
+$\zeta^P_t,\,\zeta^A_t,\,\zeta^B_t$
+  & Cumulative activity indicators: 1 if production / Path A /
+    Path B has been active on or before day $t$; 0 otherwise.
+    Monotonic non-decreasing in $t$ by construction (C27d);
+    pins $S_{\mathrm{fac}}, S_{\mathrm{wh}}, S_{\mathrm{site}}$
+    to a closed form (C28a, C29a, C30a)
+  & $\{0,1\}$
+  & $[-]$ \\[4pt]
+$c_{mk}$
+  & Day on which instance $(m,k)$ is assembled on site
+  & $\mathbb{R}_{\geq 0}$
+  & [day] \\[4pt]
+$\Gamma_{k\ell}$
+  & Latest completion day among all instances of level $\ell$
+    in slice $k$
+  & $\mathbb{R}_{\geq 0}$
+  & [day] \\[4pt]
+$S_s,\,F_s,\,\Delta_s$
+  & Start day, end day, and duration of stage
+    $s \in \{\mathrm{fac},\mathrm{wh},\mathrm{site}\}$
+  & $\mathbb{R}_{\geq 0}$
+  & [day] \\[4pt]
+$z_{pt}$
+  & 1 if any plates of group $p$ are cut on day $t$;
+    0 otherwise. Linking variable between $q_{pt}$ and
+    the setup indicator $\sigma_{pt}$
+  & $\{0,1\}$
+  & $[-]$ \\[4pt]
+$\sigma_{pt}$
+  & 1 if plate group $p$ is activated on day $t$
+    (setup event: $z_{pt}=1$ and $z_{p,t-1}=0$);
+    0 otherwise
+  & $\{0,1\}$
+  & $[-]$ \\[4pt]
+\end{longtable}
+
+% ------------------------------------------------------------
+\subsection{Objective Functions}
+% ------------------------------------------------------------
+
+% [MOD-5] F3 (carbon emissions) has been removed. The model is
+%         now a pure bi-objective MILP: cost vs. duration.
+% [MOD-4] Crane idle penalty removed from F1; c_idle removed.
+% [MOD-8] Preamble updated to two objectives; NSGA-II.
+
+Both objectives are minimized independently; no scalarization is
+applied. The Pareto front is explored via NSGA-II or
+weighted-sum methods.
+
+\begin{align}
+\min\ F_1 =\;
+  &\underbrace{\sum_{t \in T} c^L n^L_t}_{\text{prod.\ lines}}
+  +\underbrace{\sum_{t \in T} c^W g^W_t}_{\text{welders}}
+  +\underbrace{\sum_{t \in T} c^A n^A_t
+               + \sum_{t \in T} c^B n^B_t}_{\text{transport}}
+  +\underbrace{\sum_{t \in T} c^C g^C_t}_{\text{crew}}
+  \nonumber\\
+  &+\underbrace{h^{\mathrm{pl}}
+      \sum_{t \in T}\sum_{p \in P}
+        v^{\mathrm{pl}}_p\,I^{\mathrm{pl}}_{pt}
+    }_{\text{plate holding}}
+  +\underbrace{h^{\mathrm{wh}}
+      \sum_{t \in T}\sum_{m \in M}
+        v^{\mathrm{mod}}_m\,I^{\mathrm{WH}}_{mt}
+    }_{\text{warehouse holding}}
+  +\underbrace{h^{\mathrm{st}}
+      \sum_{t \in T}\sum_{m \in M}
+        v^{\mathrm{mod}}_m\,I^{\mathrm{ST}}_{mt}
+    }_{\text{site holding}}
+  +\underbrace{c^{\mathrm{cr}}\sum_{t \in T} w_t
+    }_{\text{crane ops}}+\underbrace{c^{su}\sum_{t \in T}\sum_{p \in P}\sigma_{pt}
+    }_{\text{cutting setup}}
+\tag{Obj.1}
+\end{align}
+
+\begin{equation}
+\min\ F_2 =
+  \alpha^{\mathrm{fac}}\,\Delta_{\mathrm{fac}}
+  + \alpha^{\mathrm{wh}}\,\Delta_{\mathrm{wh}}
+  + \alpha^{\mathrm{site}}\,\Delta_{\mathrm{site}}
+\tag{Obj.2}
+\end{equation}
+
+% ------------------------------------------------------------
+\subsection{Constraints}
+% ------------------------------------------------------------
+
+\subsubsection*{Production and Plate Inventory}
+
+% [C1] Total cutting capacity bounded by active production lines.
+\begin{equation}
+  \sum_{p \in P} q_{pt} \leq \kappa\,n^L_t
+  \qquad \forall\,t \in T
+\tag{C1}
+\end{equation}
+
+% [C2] Exact plate demand satisfaction (closed-system balance).
+\begin{equation}
+  \sum_{t \in T} q_{pt} = D_p
+  \qquad \forall\,p \in P
+\tag{C2}
+\end{equation}
+
+% [C3] Factory plate inventory balance.
+\begin{equation}
+  I^{\mathrm{pl}}_{pt}
+  = I^{\mathrm{pl}}_{p,t-1} + q_{pt}
+    - \sum_{m \in M} a_{mp}\,y_{mt}
+  \qquad \forall\,p \in P,\;t \in T
+\tag{C3}
+\end{equation}
+with $I^{\mathrm{pl}}_{p,0} = 0\ \forall\,p$.
+
+% [C4] Factory plate inventory volume capacity.
+\begin{equation}
+  \sum_{p \in P} v^{\mathrm{pl}}_p\,I^{\mathrm{pl}}_{pt}
+  \leq Q^{\mathrm{fac}}
+  \qquad \forall\,t \in T
+\tag{C4}
+\end{equation}
+
+\subsubsection*{Cutting Line Setup}
+
+% [CS1] Linking z_{pt} to q_{pt}: z_{pt} = 1 if and only if
+% any plates of group p are cut on day t.
+% Upper bound uses D_p as a tight Big-M (maximum possible
+% plates of group p that can ever be cut equals total demand D_p).
+\begin{align}
+  z_{pt} &\leq q_{pt}
+  &&\forall\,p \in P,\;t \in T
+  \tag{CS1a}\\
+  q_{pt} &\leq D_p\,z_{pt}
+  &&\forall\,p \in P,\;t \in T
+  \tag{CS1b}
+\end{align}
+
+% [CS2] Setup detection for t > 1: a setup event occurs when
+% group p becomes active on day t after being idle on day t-1.
+% Minimization of F1 drives sigma_{pt} to its lower bound,
+% which is exactly max(0, z_{pt} - z_{p,t-1}).
+\begin{equation}
+  \sigma_{pt} \geq z_{pt} - z_{p,t-1}
+  \qquad \forall\,p \in P,\;t \in T \setminus \{1\}
+\tag{CS2}
+\end{equation}
+
+% [CS3] Initial period: any group cut on day 1 incurs a setup.
+\begin{equation}
+  \sigma_{p1} \geq z_{p1}
+  \qquad \forall\,p \in P
+\tag{CS3}
+\end{equation}
+
+
+
+\subsubsection*{Factory Module Assembly}
+
+% [C5] Work-conserving effort pool (cumulative form).
+% Cumulative welder-days deployed must cover cumulative effort
+% required by all modules completed so far. Effort is pooled
+% across all module types; per-module WIP identity is not tracked.
+% [ASSUMPTION] Accepted as a modeling abstraction in the pure
+% MILP formulation. Because each module is assembled within a
+% single working day, this relaxation is mild and consistent
+% with C21.
+\begin{equation}
+  e^{\mathrm{fac}}
+  \sum_{m \in M}\sum_{\tau=1}^{t} y_{m\tau}
+  \leq \sum_{\tau=1}^{t} g^W_\tau
+  \qquad \forall\,t \in T
+\tag{C5}
+\end{equation}
+
+% [C6] Exact module demand satisfaction.
+\begin{equation}
+  \sum_{t \in T} y_{mt} = N_m
+  \qquad \forall\,m \in M
+\tag{C6}
+\end{equation}
+
+% [C7] Factory finished-module buffer balance.
+\begin{equation}
+  I^{\mathrm{FM}}_{mt}
+  = I^{\mathrm{FM}}_{m,t-1} + y_{mt} - s^A_{mt}
+  \qquad \forall\,m \in M,\;t \in T
+\tag{C7}
+\end{equation}
+with $I^{\mathrm{FM}}_{m,0} = 0\ \forall\,m$.
+
+\subsubsection*{Path A Transport and Warehouse}
+
+% [C8] Path A truck volume capacity (upper bound).
+\begin{equation}
+  \sum_{m \in M} v^{\mathrm{mod}}_m\,s^A_{mt}
+  \leq q^A\,n^A_t
+  \qquad \forall\,t \in T
+\tag{C8}
+\end{equation}
+
+% [C9] Path A minimum truck load (aggregate).
+\begin{equation}
+  \sum_{m \in M} v^{\mathrm{mod}}_m\,s^A_{mt}
+  \geq \mu^A\,n^A_t
+  \qquad \forall\,t \in T
+\tag{C9}
+\end{equation}
+
+% [C10] Warehouse inventory balance with Path A lead time.
+% The indicator 1[t > L_A] guards against referencing undefined
+% time indices: shipments dispatched on day t-L_A arrive at the
+% warehouse on day t only when t > L_A.
+\begin{equation}
+  I^{\mathrm{WH}}_{mt}
+  = I^{\mathrm{WH}}_{m,t-1}
+    + s^A_{m,\,t-L_A}\,\mathbf{1}[t > L_A]
+    - s^B_{mt}
+  \qquad \forall\,m \in M,\;t \in T
+\tag{C10}
+\end{equation}
+with $I^{\mathrm{WH}}_{m,0} = 0\ \forall\,m$.
+
+% [C11] Warehouse volume capacity.
+\begin{equation}
+  \sum_{m \in M} v^{\mathrm{mod}}_m\,I^{\mathrm{WH}}_{mt}
+  \leq Q^{\mathrm{wh}}
+  \qquad \forall\,t \in T
+\tag{C11}
+\end{equation}
+
+\subsubsection*{Path B Transport and Site Inventory}
+
+% [C12] Path B truck volume capacity (upper bound).
+\begin{equation}
+  \sum_{m \in M} v^{\mathrm{mod}}_m\,s^B_{mt}
+  \leq q^B\,n^B_t
+  \qquad \forall\,t \in T
+\tag{C12}
+\end{equation}
+
+% [C13] Path B minimum truck load (aggregate).
+\begin{equation}
+  \sum_{m \in M} v^{\mathrm{mod}}_m\,s^B_{mt}
+  \geq \mu^B\,n^B_t
+  \qquad \forall\,t \in T
+\tag{C13}
+\end{equation}
+
+% [C14 -- REMOVED] (MOD-2)
+% The original C14 gated Path B shipment on a_t (site active):
+%   sum_m v_m s^B_mt <= Q^st * a_t   for all t
+% This has been removed for two reasons:
+% (i)  a_t has been eliminated from the model (MOD-1).
+% (ii) The desired semantic -- no shipment before site opens --
+%      is already enforced implicitly by C27c and C30a together:
+%      C27c forces u^B_t = 0 if no Path B shipment on day t;
+%      C30a (via zeta^B_t, C27d, MOD-10) pins S_site to the first
+%      shipment day. Shipments are therefore self-consistently forbidden before
+%      S_site, without any additional constraint or variable.
+%      After S_site, deliveries are permitted on any day
+%      regardless of whether assembly is occurring that day.
+
+% [C15] Site inventory balance with Path B lead time.
+% The indicator 1[t > L_B] guards against referencing undefined
+% time indices: shipments dispatched on day t-L_B arrive at site
+% on day t only when t > L_B.
+\begin{equation}
+  I^{\mathrm{ST}}_{mt}
+  = I^{\mathrm{ST}}_{m,t-1}
+    + s^B_{m,\,t-L_B}\,\mathbf{1}[t > L_B]
+    - \sum_{k \in K} x_{mkt}
+  \qquad \forall\,m \in M,\;t \in T
+\tag{C15}
+\end{equation}
+with $I^{\mathrm{ST}}_{m,0} = 0\ \forall\,m$.
+
+% [C16] Site inventory volume capacity.
+\begin{equation}
+  \sum_{m \in M} v^{\mathrm{mod}}_m\,I^{\mathrm{ST}}_{mt}
+  \leq Q^{\mathrm{st}}
+  \qquad \forall\,t \in T
+\tag{C16}
+\end{equation}
+
+\subsubsection*{On-Site Assembly}
+
+% [C17] Each physical module instance assembled exactly once.
+\begin{equation}
+  \sum_{t \in T} x_{mkt} = 1
+  \qquad \forall\,m \in M,\;k \in K
+\tag{C17}
+\end{equation}
+
+% [C18] Work-conserving effort pool (cumulative form).
+% Cumulative crew-days deployed must cover cumulative effort
+% required by all 432 module instances assembled so far.
+% Effort is pooled across all instances; per-instance WIP
+% identity is not tracked.
+% [ASSUMPTION] Accepted as a modeling abstraction in the pure
+% MILP formulation. Because each module is assembled within a
+% single working day, this relaxation is mild and consistent
+% with C21.
+\begin{equation}
+  e^{\mathrm{site}}
+  \sum_{m \in M}\sum_{k \in K}\sum_{\tau=1}^{t} x_{mk\tau}
+  \leq \sum_{\tau=1}^{t} g^C_\tau
+  \qquad \forall\,t \in T
+\tag{C18}
+\end{equation}
+
+% [C19a] Assembly crew bounded by crane / assembly activity.
+% [MOD-1] a_t replaced by w_t. Crew can only be deployed on
+% days when the crane is operating and assembly is occurring.
+\begin{equation}
+  g^C_t \leq \bar{C}\,w_t
+  \qquad \forall\,t \in T
+\tag{C19a}
+\end{equation}
+
+% [C19b -- REMOVED] (MOD-1)
+% x_mkt <= a_t was redundant: C25+C26 already enforce
+% x_mkt = 0 whenever w_t = 0 (no crane / no assembly).
+
+% [C20 -- REMOVED] (MOD-1)
+% Monotonicity a_t <= a_{t+1} is removed along with a_t.
+% w_t is intentionally not constrained to be monotone.
+
+% [C21] Completion day of each module instance.
+% Correct under the assumption that each module is assembled
+% within a single working day (order of hours), which is
+% physically accurate for this project and consistent with
+% the effort-pool relaxation in C18.
+\begin{equation}
+  c_{mk} = \sum_{t \in T} t\,x_{mkt}
+  \qquad \forall\,m \in M,\;k \in K
+\tag{C21}
+\end{equation}
+
+% [C22] Gamma_kl is the latest completion day in level l of
+% slice k.
+\begin{equation}
+  \Gamma_{k\ell} \geq c_{mk}
+  \qquad \forall\,k \in K,\;\ell \in L,\;m \in M_\ell
+\tag{C22}
+\end{equation}
+
+% [C23] Within-slice level precedence: modules at level l cannot
+% be assembled before all modules at level l-1 in the same slice
+% are complete.
+\begin{equation}
+  c_{mk} \geq \Gamma_{k,\,\ell-1} + 1
+  \qquad \forall\,k \in K,\;
+           \ell \in L\setminus\{\min(L)\},\;
+           m \in M_\ell
+\tag{C23}
+\end{equation}
+
+% [C24 -- GENERALISED] (MOD-6)
+% Inter-slice precedence: assembly of slice k cannot begin until
+% slice k-1 is fully complete at ALL levels.
+% Previously hardcoded as: c_{m,2} >= Gamma_{1,11} + 1.
+% Now generic over any |K| and |L|. Applies for all k > min(K).
+% Concurrent-slice assembly can be enabled in future work by
+% relaxing this constraint without restructuring the model.
+\begin{equation}
+  c_{mk} \geq \Gamma_{k-1,\,\max(L)} + 1
+  \qquad \forall\,m \in M,\;
+           k \in K,\;
+           k > \min(K)
+\tag{C24}
+\end{equation}
+
+\subsubsection*{Crane Operation}
+
+% [C25] w_t must be 0 if no assembly on day t.
+\begin{equation}
+  w_t \leq \sum_{m \in M}\sum_{k \in K} x_{mkt}
+  \qquad \forall\,t \in T
+\tag{C25}
+\end{equation}
+
+% [C26] w_t must be 1 if any assembly on day t.
+% C25 and C26 together enforce: w_t = 1 if and only if assembly
+% occurs on day t. This makes w_t an exact indicator of active
+% assembly, fully replacing the role of a_t.
+\begin{equation}
+  \sum_{m \in M}\sum_{k \in K} x_{mkt} \leq |A|\,w_t
+  \qquad \forall\,t \in T
+\tag{C26}
+\end{equation}
+
+\subsubsection*{Stage Durations}
+
+% [C27] Activity indicators for each logistics stage.
+\begin{align}
+  \sum_{p \in P} q_{pt}
+    &\leq \bar{L}\,\kappa\,u^P_t
+    &&\forall\,t \in T
+  \tag{C27a}\\
+  \sum_{m \in M} v^{\mathrm{mod}}_m\,s^A_{mt}
+    &\leq q^A\,\bar{N}^A\,u^A_t
+    &&\forall\,t \in T
+  \tag{C27b}\\
+  \sum_{m \in M} v^{\mathrm{mod}}_m\,s^B_{mt}
+    &\leq q^B\,\bar{N}^B\,u^B_t
+    &&\forall\,t \in T
+  \tag{C27c}
+\end{align}
+
+% [C27d -- NEW, MOD-10] [STANDARD] Cumulative activity indicators
+% (first-occurrence / OR-accumulator linearization). zeta^s_t = 1
+% iff stage s in {P,A,B} has been active at least once by day t;
+% monotonic non-decreasing by construction. This is the tight
+% (unit-coefficient) linear encoding of "day t is on/after the
+% first day u^s_t = 1"; used below (C28a, C29a, C30a) to replace a
+% Big-M formulation of S_fac/S_wh/S_site. The same first-occurrence
+% idea is already used locally for sigma_{pt} (CS2); here it is
+% made bidirectional (monotone AND tight) because zeta must be
+% pinned by construction alone, in every solve mode (F1-only,
+% F2-only, weighted-sum) -- not just driven to tightness by
+% objective pressure the way sigma_{pt} and F_fac/F_wh are.
+% All three inequalities (ii)-(iv) are necessary: dropping the
+% monotonicity constraint (iii) would let the solver reset
+% zeta^s_t to 0 after activation whenever minimizing Delta_s
+% rewards a smaller sum_t zeta^s_t (which inflates S_s beyond the
+% true first-active day).
+\begin{align}
+  \zeta^s_1 &= u^s_1
+  && \forall\,s \in \{P,A,B\}
+  \tag{C27d-i}\\
+  \zeta^s_t &\geq u^s_t
+  && \forall\,s \in \{P,A,B\},\;t \in T\setminus\{1\}
+  \tag{C27d-ii}\\
+  \zeta^s_t &\geq \zeta^s_{t-1}
+  && \forall\,s \in \{P,A,B\},\;t \in T\setminus\{1\}
+  \tag{C27d-iii}\\
+  \zeta^s_t &\leq \zeta^s_{t-1} + u^s_t
+  && \forall\,s \in \{P,A,B\},\;t \in T\setminus\{1\}
+  \tag{C27d-iv}
+\end{align}
+where $s$ indexes the three activity families defined in
+(C27a)--(C27c): $u^P_t$ (production), $u^A_t$ (Path A), $u^B_t$
+(Path B), paired with $\zeta^P_t,\,\zeta^A_t,\,\zeta^B_t$
+respectively.
+
+% [C28] Factory stage: start and finish.
+% [MOD-10] S_fac is now a closed-form equality driven directly by
+% the cumulative indicator zeta^P_t (C27d), independent of the
+% objective: S_fac = T_max + 1 - sum_t zeta^P_t equals the first
+% day t with u^P_t = 1, exactly. This replaces the previous Big-M
+% inequality S_fac <= t + T_max(1-u^P_t), whose LP relaxation was
+% weak because every t with u^P_t = 0 contributed a non-binding
+% bound S_fac <= t + T_max. F_fac is unchanged: still pinned to the
+% last Path A shipment day by minimization of Delta_fac in F2
+% (pushing F_fac downward); this one-sided bound still requires
+% alpha_fac > 0 to be tight (Assumption 9).
+% Note: when alpha_fac = 0, deactivate C28b--C28c and remove
+% F_fac, Delta_fac (see Assumption 9). C28a (and C27d for s=P)
+% remain valid and may be left active regardless of alpha_fac,
+% since S_fac is now computed independently of the objective.
+\begin{align}
+  S_{\mathrm{fac}}
+    &= T_{\max} + 1 - \sum_{t \in T} \zeta^P_t
+  \tag{C28a}\\
+  F_{\mathrm{fac}}
+    &\geq t\,u^A_t
+    &&\forall\,t \in T
+  \tag{C28b}\\
+  \Delta_{\mathrm{fac}}
+    &= F_{\mathrm{fac}} - S_{\mathrm{fac}} + 1
+  \tag{C28c}
+\end{align}
+
+% [C29] Warehouse stage: start and finish.
+% [MOD-10] S_wh is now a closed-form equality: the first Path A
+% dispatch day is T_max + 1 - sum_t zeta^A_t (C27d); adding the
+% lead time L_A gives the first arrival day. Replaces the Big-M
+% inequality S_wh <= t + L_A + T_max(1-u^A_t). F_wh is unchanged:
+% still pinned to the last Path B shipment day by minimization of
+% Delta_wh in F2 (pushing F_wh downward); requires alpha_wh > 0 to
+% be tight (Assumption 9).
+% Note: when alpha_wh = 0, deactivate C29b--C29c and remove
+% F_wh, Delta_wh (see Assumption 9). C29a (and C27d for s=A)
+% remain valid and may be left active regardless of alpha_wh.
+\begin{align}
+  S_{\mathrm{wh}}
+    &= L_A + T_{\max} + 1 - \sum_{t \in T} \zeta^A_t
+  \tag{C29a}\\
+  F_{\mathrm{wh}}
+    &\geq t\,u^B_t
+    &&\forall\,t \in T
+  \tag{C29b}\\
+  \Delta_{\mathrm{wh}}
+    &= F_{\mathrm{wh}} - S_{\mathrm{wh}} + 1
+  \tag{C29c}
+\end{align}
+
+% [C30] Site stage: start and finish.
+% [MOD-10] S_site is now a closed-form equality: first Path B
+% dispatch day = T_max + 1 - sum_t zeta^B_t (C27d). Replaces the
+% Big-M inequality S_site <= t + T_max(1-u^B_t). No module can be
+% transported to site before S_site (still enforced implicitly by
+% C27c together with the zeta^B construction). After S_site,
+% deliveries are permitted on any day regardless of assembly
+% activity.
+% [C30b -- GENERALISED] (MOD-7): F_site = Gamma_{max(K),max(L)}
+% for generality across any K and L.
+% [C30d -- REMOVED] (MOD-3): a_t >= u^B_t deleted with a_t.
+\begin{align}
+  S_{\mathrm{site}}
+    &= T_{\max} + 1 - \sum_{t \in T} \zeta^B_t
+  \tag{C30a}\\
+  F_{\mathrm{site}}
+    &= \Gamma_{\max(K),\,\max(L)}
+  \tag{C30b}\\
+  \Delta_{\mathrm{site}}
+    &= F_{\mathrm{site}} - S_{\mathrm{site}} + 1
+  \tag{C30c}
+\end{align}
+
+\subsubsection*{Domain Constraints}
+
+% [MOD-1] a_t removed from C31i.
+\begin{align}
+  n^L_t &\in \mathbb{Z}_{\geq 0},\quad n^L_t \leq \bar{L}
+  &&\forall\,t \tag{C31a}\\
+  q_{pt} &\in \mathbb{Z}_{\geq 0},\quad I^{\mathrm{pl}}_{pt} \geq 0
+  &&\forall\,p,t \tag{C31b}\\
+  g^W_t &\in \mathbb{Z}_{\geq 0},\quad g^W_t \leq \bar{W}
+  &&\forall\,t \tag{C31c}\\
+  y_{mt} &\in \mathbb{Z}_{\geq 0}
+  &&\forall\,m,t \tag{C31d}\\
+  n^A_t &\in \mathbb{Z}_{\geq 0},\quad n^A_t \leq \bar{N}^A
+  &&\forall\,t \tag{C31e}\\
+  n^B_t &\in \mathbb{Z}_{\geq 0},\quad n^B_t \leq \bar{N}^B
+  &&\forall\,t \tag{C31f}\\
+  x_{mkt} &\in \{0,1\}
+  &&\forall\,m,k,t \tag{C31g}\\
+  g^C_t &\in \mathbb{Z}_{\geq 0},\quad g^C_t \leq \bar{C}
+  &&\forall\,t \tag{C31h}\\
+  w_t,\;u^P_t,\;u^A_t,\;u^B_t,\;\zeta^P_t,\;\zeta^A_t,\;\zeta^B_t
+    &\in \{0,1\}
+  &&\forall\,t \tag{C31i}\\
+  z_{pt},\;\sigma_{pt} &\in \{0,1\}
+  &&\forall\,p,t \tag{C31j}\\
+  c_{mk},\;\Gamma_{k\ell},\;S_s,\;F_s,\;\Delta_s &\geq 0
+  &&\forall\,m,k,\ell,s \tag{C31k}
+\end{align}
+
+% ------------------------------------------------------------
+\subsection{Simulation Consistency Notes}
+% ------------------------------------------------------------
+
+Every element of this formulation maps to an observable or
+controllable quantity in the discrete-event simulation (DES)
+layer, should one be employed for validation:
+
+\begin{itemize}
+  \item $n^L_t,\,g^W_t,\,g^C_t,\,n^A_t,\,n^B_t \;\to$
+    SimPy resource capacities, reset at the start of each
+    simulated day.
+  \item $q_{pt},\,y_{mt},\,s^A_{mt},\,s^B_{mt},\,x_{mkt} \;\to$
+    event quantities triggered by DES processes.
+  \item $I^{\mathrm{pl}}_{pt},\,I^{\mathrm{WH}}_{mt},\,
+         I^{\mathrm{ST}}_{mt} \;\to$
+    SimPy Container levels monitored at end-of-day.
+  \item Effort pools (C5), (C18) $\;\to$ cumulative work counters;
+    a DES layer tracks per-module WIP that the MILP effort pool
+    relaxes.
+  \item Precedence (C22)--(C24) $\;\to$ predecessor-event gates
+    on the on-site assembly SimPy processes.
+  \item $\zeta^P_t,\,\zeta^A_t,\,\zeta^B_t$ (C27d) $\;\to$ derived
+    boolean state flags (e.g. \texttt{production\_started},
+    \texttt{path\_A\_started}, \texttt{path\_B\_started}), each
+    latched \texttt{True} the first simulated day the corresponding
+    activity occurs and held \texttt{True} thereafter -- a direct
+    DES analogue of the monotonic cumulative indicator.
+\end{itemize}
+
+No constraint is flagged as a hard simulation gap. The
+effort-pool relaxation (C5, C18) is the documented modeling
+abstraction accepted in the pure MILP formulation; a DES layer
+can provide per-job resolution for validation if required.
+
+% ------------------------------------------------------------
+\subsection{Modeling Assumptions, Novelty Tags, and Open Questions}
+% ------------------------------------------------------------
+
+\subsubsection*{Data Validation Summary}
+
+The input data (\texttt{data/Structure-Data-v1.xlsx}) were
+validated before formulation:
+\begin{itemize}
+  \item 216 module types (M0--M215), 864 plate instances,
+    237 plate group types (P-0--P-236).
+  \item \textbf{Validation 1} (group instance counts): all 237
+    groups have either 2 or 4 instances. Zero violations.
+  \item \textbf{Validation 2} (closed system): the plate-to-edge
+    mapping is a perfect bijection. Every plate is used by exactly
+    one module edge; no scrap, no shortage.
+  \item Within-module group distinctness: each module's four edges
+    reference four distinct group types. The composition parameter
+    $a_{mp}$ is therefore binary (not integer), with
+    $\sum_p a_{mp} = 4$.
+  \item Total plate demand: $D_p \in \{4,8\}$ for all group types,
+    consistent with $N_m = 2$ instances per module type across
+    both half-slices.
+\end{itemize}
+
+\subsubsection*{Assumptions}
+
+\begin{enumerate}
+
+\item \textbf{[ASSUMPTION]} \emph{Plate thickness}:
+  $\theta = 7.5$ mm fixed for all plates. No thickness column
+  exists in the data file; value adopted from the project
+  specification. Plate volumes are derived as
+  $v^{\mathrm{pl}}_p = A_p \cdot \theta \cdot 10^{-9}\
+  \mathrm{m}^3$.
+
+\item \textbf{[ASSUMPTION]} \emph{Completion-time plate
+  withdrawal}: plates are withdrawn from factory inventory at
+  module completion, not at the start of assembly. This simplifies
+  WIP tracking but means plates remain reserved in inventory
+  during the assembly period.
+
+\item \textbf{[ASSUMPTION]} \emph{Work-conserving effort pools}
+  (C5, C18): welder-days and crew-days are pooled across all
+  module types and instances within a day. Per-module
+  work-in-progress identity is not tracked in the MILP. This is
+  an accepted modeling abstraction in the pure MILP formulation.
+  Because each module is built or assembled within a single
+  working day in this project (order of hours), the relaxation
+  is mild and consistent with the single-day completion
+  assumption in C21.
+
+\item \textbf{[ASSUMPTION]} \emph{Daily-resolution precedence}:
+  strict level-order gates at 1-day granularity imply a minimum
+  on-site span of $(|\max(L)|+1)\times|K|$ days. Sub-daily
+  compression is not addressed in this formulation.
+
+\item \textbf{[ASSUMPTION]} \emph{Working-day length}:
+  $H = 8$ h assumed; converts true hour-level effort into
+  person-day equivalents. Recalibrate via parameter $H$ without
+  restructuring the model.
+
+\item \textbf{[ASSUMPTION]} \emph{Aggregate minimum truck load}
+  (C9, C13): enforced as a mean-load constraint
+  (volume $\geq \mu \cdot n$), not a per-truck bin-packing
+  guarantee. Adequate when total module volume $\gg \mu$ and
+  the optimizer controls shipment timing.
+
+\item \textbf{[ASSUMPTION]} \emph{Uncapacitated factory
+  finished-module buffer}: no volume capacity is specified for
+  the finished-module holding area at the factory. A capacity
+  parameter can be added without restructuring.
+
+\item \textbf{[ASSUMPTION]} \emph{Sequential slices} (C24):
+  assembly of slice $k$ cannot begin until slice $k-1$ is fully
+  complete at all levels, for all $k > \min(K)$. This constraint
+  is generic and supports any number of slices and any level set
+  $L$ without restructuring the model. Concurrent-slice assembly
+  can be enabled in future work by relaxing this constraint.
+
+\item \textbf{[ASSUMPTION]} \emph{Alpha-weight deactivation rule}
+  \textbf{[MOD-10: narrowed]}: prior to MOD-10, the one-sided
+  inequality constraints on \emph{both} stage start and finish days
+  were driven to tightness by minimizing $F_2$, so a zero weight
+  freed the corresponding variables and required deactivation.
+  Since MOD-10, stage \emph{start} days
+  ($S_{\mathrm{fac}},\,S_{\mathrm{wh}},\,S_{\mathrm{site}}$; C28a,
+  C29a, C30a) are closed-form equalities pinned by the cumulative
+  indicators $\zeta^P_t,\,\zeta^A_t,\,\zeta^B_t$ (C27d),
+  independent of the objective. They are correctly computed under
+  every solve mode (F1-only, F2-only, weighted-sum) and never
+  require deactivation. Stage \emph{finish} days
+  ($F_{\mathrm{fac}},\,F_{\mathrm{wh}}$; C28b, C29b) remain
+  one-sided inequalities driven to tightness by minimizing $F_2$;
+  when the corresponding weight is zero they become free-floating
+  and the associated constraints must be deactivated:
+  \begin{itemize}
+    \item $\alpha^{\mathrm{fac}} = 0$: deactivate C28b--C28c and
+      remove $F_{\mathrm{fac}},\,\Delta_{\mathrm{fac}}$.
+      $S_{\mathrm{fac}}$ (C28a) and $\zeta^P_t$ (C27d) remain valid
+      and may be left active.
+    \item $\alpha^{\mathrm{wh}} = 0$: deactivate C29b--C29c and
+      remove $F_{\mathrm{wh}},\,\Delta_{\mathrm{wh}}$.
+      $S_{\mathrm{wh}}$ (C29a) and $\zeta^A_t$ (C27d) remain valid
+      and may be left active.
+    \item $\alpha^{\mathrm{site}} = 0$: C30a--C30c must
+      \emph{remain active}. $\Delta_{\mathrm{site}}$ appears in
+      $F_1$ indirectly through the crane operating cost
+      $c^{\mathrm{cr}}\sum_t w_t$, and $F_{\mathrm{site}}$ is
+      pinned by the hard equality C30b. These constraints are
+      always active regardless of $\alpha^{\mathrm{site}}$.
+  \end{itemize}
+
+\end{enumerate}
+
+\subsubsection*{Novel Candidates}
+
+\begin{enumerate}
+
+\item \textbf{[NOVEL CANDIDATE]} \emph{Endogenous site-start as
+  a Pareto lever}: the Path B activity indicator $u^B_t$ combined
+  with C30a makes the site mobilisation date ($S_{\mathrm{site}}$)
+  an endogenous optimizer decision, trading warehouse
+  pre-positioning cost against on-site duration. No module can be
+  transported to site before $S_{\mathrm{site}}$ (enforced
+  implicitly by C27c $+$ C30a); after $S_{\mathrm{site}}$,
+  deliveries are permitted on any day regardless of whether
+  assembly is occurring. This differs from standard construction
+  scheduling where mobilisation is an exogenous input.
+  Scopus: prefabricated construction supply chain $+$ site
+  mobilisation timing $+$ pull scheduling.
+
+\item \textbf{[NOVEL CANDIDATE]} \emph{Stage-weighted
+  multi-makespan duration objective} (Obj.2): aggregates factory,
+  warehouse, and site spans into one objective with tunable
+  weights, departing from the single-makespan formulation standard
+  in RCPSP. Enables trade-off analysis between upstream
+  preparation time and on-site speed.
+  Scopus: multi-stage makespan $+$ construction logistics
+  $+$ weighted span.
+
+\item \textbf{[NOVEL CANDIDATE]} \emph{Group-type plate
+  equivalence with closed cutting-assembly balance} (C2): uses the
+  identical-by-area group classification to aggregate plate demand
+  exactly, enabling per-group production scheduling with a hard
+  equality constraint. Combined with the bijective plate-to-edge
+  structure, this yields exact backward demand propagation from
+  site assembly through manufacturing.
+  Scopus: part commonality $+$ cutting stock aggregation
+  $+$ assembly precedence.
+
+\item \textbf{[NOVEL CANDIDATE]} \emph{Multi-resolution
+  effort-pool surrogate}: the effort-pool formulation (C5, C18)
+  bridges the daily MILP to an hourly DES without timestep
+  restructuring. This is a multi-resolution simulation-optimisation
+  device not commonly formalised in construction logistics
+  literature.
+  Scopus: time aggregation $+$ simulation-based optimisation
+  $+$ multi-resolution.
+
+\end{enumerate}
+
+\end{document}
