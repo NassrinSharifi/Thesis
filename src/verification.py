@@ -135,6 +135,25 @@ class SolvedSchedule:
 # Extraction
 # ---------------------------------------------------------------------------
 
+def _val(var, default: float = float("nan")) -> float:
+    """
+    Value of a Pyomo variable, or *default* if it was never assigned.
+
+    A variable stays unassigned (value None) when every constraint that
+    references it was deactivated for the solve — e.g. the stage-timing
+    block (u, zeta, S, F, Delta) in a cost-only solve; see
+    GridshellMILP._apply_objective_mode.
+    """
+    v = var.value
+    return default if v is None else float(v)
+
+
+def _int_val(var, default: int = 0) -> int:
+    """Integer-rounded variable value; *default* if never assigned."""
+    v = var.value
+    return default if v is None else int(round(float(v)))
+
+
 def extract_schedule(
     model: pyo.ConcreteModel,
     sd: StructureData,
@@ -159,87 +178,103 @@ def extract_schedule(
     Returns
     -------
     SolvedSchedule
+
+    Notes
+    -----
+    Timing bookkeeping variables (u, zeta, S, F, Delta) are unassigned
+    after a cost-only solve because their constraint block is
+    deactivated (see GridshellMILP._apply_objective_mode). Indicator
+    series then default to 0 and stage scalars to NaN; use
+    compute_true_spans() for stage spans valid in every solve mode.
     """
     T    = list(range(1, params.T_max + 1))
     M    = sd.module_ids
-    K    = [1, 2]
+    K    = list(range(1, sd.n_m + 1))   # derived from data, never {1,2}
     P    = sd.group_ids
     L    = sd.levels
 
     s = SolvedSchedule()
 
-    # Objective values (both, regardless of which was active)
-    try:
-        s.f1 = pyo.value(model.F1_expr)
-    except Exception:
-        s.f1 = float("nan")
-    try:
-        s.f2 = pyo.value(model.F2_expr)
-    except Exception:
-        s.f2 = float("nan")
+    # Objective values (both, regardless of which was active). F2_expr
+    # references the stage-duration variables, which are unassigned
+    # after a cost-only solve because their constraint block was
+    # deactivated. Test for that explicitly rather than letting
+    # pyo.value() raise: the exception path works, but Pyomo logs a
+    # spurious ERROR line on the way out that reads like a failure.
+    def _safe(expr, guard_vars=()) -> float:
+        if any(v.value is None for v in guard_vars):
+            return float("nan")
+        try:
+            return float(pyo.value(expr))
+        except Exception:
+            return float("nan")
+
+    s.f1 = _safe(model.F1_expr)
+    s.f2 = _safe(model.F2_expr,
+                 (model.Delta_fac, model.Delta_wh, model.Delta_site))
 
     # Day-indexed scalars
     for t in T:
-        s.n_L[t]  = int(round(pyo.value(model.n_L[t])))
-        s.g_W[t]  = int(round(pyo.value(model.g_W[t])))
-        s.n_A[t]  = int(round(pyo.value(model.n_A[t])))
-        s.n_B[t]  = int(round(pyo.value(model.n_B[t])))
-        s.g_C[t]  = int(round(pyo.value(model.g_C[t])))
-        s.w[t]    = int(round(pyo.value(model.w[t])))
-        s.u_P[t]  = int(round(pyo.value(model.u_P[t])))
-        s.u_A[t]  = int(round(pyo.value(model.u_A[t])))
-        s.u_B[t]  = int(round(pyo.value(model.u_B[t])))
+        s.n_L[t]  = _int_val(model.n_L[t])
+        s.g_W[t]  = _int_val(model.g_W[t])
+        s.n_A[t]  = _int_val(model.n_A[t])
+        s.n_B[t]  = _int_val(model.n_B[t])
+        s.g_C[t]  = _int_val(model.g_C[t])
+        s.w[t]    = _int_val(model.w[t])
+        s.u_P[t]  = _int_val(model.u_P[t])
+        s.u_A[t]  = _int_val(model.u_A[t])
+        s.u_B[t]  = _int_val(model.u_B[t])
 
     # (p, t) indexed
     for p in P:
         for t in T:
-            s.q_pt[(p, t)]  = int(round(pyo.value(model.q_pt[p, t])))
-            s.I_pl[(p, t)]  = int(round(pyo.value(model.I_pl[p, t])))
-            s.z[(p, t)]     = int(round(pyo.value(model.z[p, t])))
-            s.sigma[(p, t)] = int(round(pyo.value(model.sigma[p, t])))
+            s.q_pt[(p, t)]  = _int_val(model.q_pt[p, t])
+            s.I_pl[(p, t)]  = _int_val(model.I_pl[p, t])
+            s.z[(p, t)]     = _int_val(model.z[p, t])
+            s.sigma[(p, t)] = _int_val(model.sigma[p, t])
 
     # (m, t) indexed
     for mod in M:
         for t in T:
-            s.y_mt[(mod, t)] = int(round(pyo.value(model.y_mt[mod, t])))
-            s.I_FM[(mod, t)] = int(round(pyo.value(model.I_FM[mod, t])))
-            s.s_A[(mod, t)]  = int(round(pyo.value(model.s_A[mod, t])))
-            s.I_WH[(mod, t)] = int(round(pyo.value(model.I_WH[mod, t])))
-            s.s_B[(mod, t)]  = int(round(pyo.value(model.s_B[mod, t])))
-            s.I_ST[(mod, t)] = int(round(pyo.value(model.I_ST[mod, t])))
+            s.y_mt[(mod, t)] = _int_val(model.y_mt[mod, t])
+            s.I_FM[(mod, t)] = _int_val(model.I_FM[mod, t])
+            s.s_A[(mod, t)]  = _int_val(model.s_A[mod, t])
+            s.I_WH[(mod, t)] = _int_val(model.I_WH[mod, t])
+            s.s_B[(mod, t)]  = _int_val(model.s_B[mod, t])
+            s.I_ST[(mod, t)] = _int_val(model.I_ST[mod, t])
 
     # (m, k, t) indexed
     for mod in M:
         for k in K:
             for t in T:
-                s.x[(mod, k, t)] = int(round(pyo.value(model.x[mod, k, t])))
+                s.x[(mod, k, t)] = _int_val(model.x[mod, k, t])
 
     # (m, k) indexed
     for mod in M:
         for k in K:
-            s.c_mk[(mod, k)] = float(pyo.value(model.c_mk[mod, k]))
+            s.c_mk[(mod, k)] = _val(model.c_mk[mod, k])
 
     # (k, l) indexed
     for k in K:
         for lv in L:
-            s.Gamma[(k, lv)] = float(pyo.value(model.Gamma[k, lv]))
+            s.Gamma[(k, lv)] = _val(model.Gamma[k, lv])
 
-    # Stage variables
-    s.S_fac     = float(pyo.value(model.S_fac))
-    s.F_fac     = float(pyo.value(model.F_fac))
-    s.Delta_fac = float(pyo.value(model.Delta_fac))
-    s.S_wh      = float(pyo.value(model.S_wh))
-    s.F_wh      = float(pyo.value(model.F_wh))
-    s.Delta_wh  = float(pyo.value(model.Delta_wh))
-    s.S_site    = float(pyo.value(model.S_site))
-    s.F_site    = float(pyo.value(model.F_site))
-    s.Delta_site = float(pyo.value(model.Delta_site))
+    # Stage variables (NaN when the timing block was deactivated)
+    s.S_fac      = _val(model.S_fac)
+    s.F_fac      = _val(model.F_fac)
+    s.Delta_fac  = _val(model.Delta_fac)
+    s.S_wh       = _val(model.S_wh)
+    s.F_wh       = _val(model.F_wh)
+    s.Delta_wh   = _val(model.Delta_wh)
+    s.S_site     = _val(model.S_site)
+    s.F_site     = _val(model.F_site)
+    s.Delta_site = _val(model.Delta_site)
 
     return s
 
 
 # ---------------------------------------------------------------------------
-# True span computation (avoids the loose-Δ issue in cost-only solves)
+# True span computation (valid in every solve mode)
 # ---------------------------------------------------------------------------
 
 def compute_true_spans(
@@ -248,12 +283,23 @@ def compute_true_spans(
     params: ModelParameters,
 ) -> dict[str, dict[str, float]]:
     """
-    Recompute stage start, end, and duration from raw variable values.
+    Derive stage start, end, and duration from the *physical* decision
+    variables (q_pt, s_A, s_B, x) only.
 
-    Stage-duration variables (S/F/Δ) are only tightly pinned when the
-    corresponding term is in the active objective. This function derives
-    true spans directly from the realized schedule variables, bypassing
-    any looseness in the one-sided inequalities.
+    The timing bookkeeping variables (u, zeta, S, F, Delta, and the
+    terminal Gamma) are pinned by objective pressure only when F2 is
+    active; in a cost-only solve they are deactivated entirely (see
+    GridshellMILP._apply_objective_mode) and would be arbitrary. This
+    function therefore never reads them — spans are exact derived
+    quantities in every solve mode (F1-only, F2-only).
+
+    Semantics match C28-C30 of formulation/main.tex:
+      - factory   : first cutting day → last Path A dispatch day (C28b)
+      - warehouse : first Path A arrival day (dispatch + L_A, C29a)
+                    → last Path B dispatch day (C29b)
+      - site      : first Path B dispatch day (C30a, as written: no
+                    +L_B) → last assembly day (= Γ_{max K, max L} when
+                    tight, C30b)
 
     Parameters
     ----------
@@ -271,24 +317,30 @@ def compute_true_spans(
         Values: {"start": float, "end": float, "duration": float}.
     """
     T = list(range(1, params.T_max + 1))
+    M = sd.module_ids
+    P = sd.group_ids
+    K = list(range(1, sd.n_m + 1))
 
-    # Factory: first production day → last Path A shipment day
-    prod_days = [t for t in T if sch.u_P[t] == 1]
-    pathA_days = [t for t in T if sch.u_A[t] == 1]
-    s_fac_true  = float(min(prod_days))  if prod_days  else 0.0
-    f_fac_true  = float(max(pathA_days)) if pathA_days else s_fac_true
+    prod_days  = [t for t in T
+                  if sum(sch.q_pt[(p, t)] for p in P) > 0]
+    shipA_days = [t for t in T
+                  if sum(sch.s_A[(mod, t)] for mod in M) > 0]
+    shipB_days = [t for t in T
+                  if sum(sch.s_B[(mod, t)] for mod in M) > 0]
+    asm_days   = [t for t in T
+                  if sum(sch.x[(mod, k, t)] for mod in M for k in K) > 0]
 
-    # Warehouse: first Path A arrival → last Path B dispatch
-    pathA_arr_days = [t + params.L_A for t in pathA_days if t + params.L_A <= params.T_max]
-    pathB_days     = [t for t in T if sch.u_B[t] == 1]
-    s_wh_true  = float(min(pathA_arr_days)) if pathA_arr_days else 0.0
-    f_wh_true  = float(max(pathB_days))     if pathB_days     else s_wh_true
+    # Factory: first cutting day → last Path A dispatch day
+    s_fac_true = float(min(prod_days))  if prod_days  else 0.0
+    f_fac_true = float(max(shipA_days)) if shipA_days else s_fac_true
 
-    # Site: first Path B dispatch → Γ_{max(K), max(L)}
-    max_K = 2
-    max_L = max(sd.levels)
-    s_site_true  = float(min(pathB_days)) if pathB_days else 0.0
-    f_site_true  = sch.Gamma.get((max_K, max_L), 0.0)
+    # Warehouse: first Path A arrival (dispatch + L_A) → last Path B dispatch
+    s_wh_true = float(min(shipA_days) + params.L_A) if shipA_days else 0.0
+    f_wh_true = float(max(shipB_days)) if shipB_days else s_wh_true
+
+    # Site: first Path B dispatch → last assembly day
+    s_site_true = float(min(shipB_days)) if shipB_days else 0.0
+    f_site_true = float(max(asm_days))   if asm_days   else s_site_true
 
     return {
         "factory": {
@@ -307,6 +359,88 @@ def compute_true_spans(
             "duration": f_site_true - s_site_true + 1,
         },
     }
+
+
+def weighted_duration(
+    spans: dict[str, dict[str, float]],
+    params: ModelParameters,
+) -> float:
+    """
+    Derived F2 value from physically-derived spans.
+
+    Computes alpha_fac*Delta_fac + alpha_wh*Delta_wh +
+    alpha_site*Delta_site (Obj.2) using compute_true_spans() output, so
+    a meaningful duration value can be reported even for cost-only
+    solves in which the F2 expression itself is undefined.
+
+    Parameters
+    ----------
+    spans : dict
+        Output of compute_true_spans().
+    params : ModelParameters
+        Model parameters (alpha weights).
+
+    Returns
+    -------
+    float
+        Weighted stage duration [days].
+    """
+    return (params.alpha_fac  * spans["factory"]["duration"]
+            + params.alpha_wh   * spans["warehouse"]["duration"]
+            + params.alpha_site * spans["site"]["duration"])
+
+
+def compare_stage_vars_to_derived(
+    sch: SolvedSchedule,
+    spans: dict[str, dict[str, float]],
+    params: ModelParameters,
+    tol: float = 1e-4,
+) -> list[str]:
+    """
+    Cross-check MILP stage variables against physically-derived spans.
+
+    Only meaningful after a solve in which F2 carried positive weight
+    (the stage variables are deactivated/arbitrary otherwise). Any
+    stage whose alpha weight is zero is skipped for the F/Delta
+    comparison, per Assumption 9.
+
+    Parameters
+    ----------
+    sch : SolvedSchedule
+        Extracted schedule (stage variables populated).
+    spans : dict
+        Output of compute_true_spans() for the same solution.
+    params : ModelParameters
+        Model parameters (alpha weights).
+    tol : float, optional
+        Comparison tolerance (default 1e-4).
+
+    Returns
+    -------
+    list of str
+        Human-readable mismatch descriptions; empty if consistent.
+    """
+    mismatches: list[str] = []
+
+    def _check(label: str, var_value: float, derived: float) -> None:
+        if abs(var_value - derived) > tol:
+            mismatches.append(
+                f"{label}: MILP var={var_value:.2f}, derived={derived:.2f}"
+            )
+
+    _check("S_fac",  sch.S_fac,  spans["factory"]["start"])
+    _check("S_wh",   sch.S_wh,   spans["warehouse"]["start"])
+    _check("S_site", sch.S_site, spans["site"]["start"])
+    if params.alpha_fac > 0:
+        _check("F_fac",     sch.F_fac,     spans["factory"]["end"])
+        _check("Delta_fac", sch.Delta_fac, spans["factory"]["duration"])
+    if params.alpha_wh > 0:
+        _check("F_wh",     sch.F_wh,     spans["warehouse"]["end"])
+        _check("Delta_wh", sch.Delta_wh, spans["warehouse"]["duration"])
+    _check("F_site",     sch.F_site,     spans["site"]["end"])
+    _check("Delta_site", sch.Delta_site, spans["site"]["duration"])
+
+    return mismatches
 
 
 # ---------------------------------------------------------------------------
@@ -342,11 +476,12 @@ def verify_all(
     rep = VerificationReport()
     T   = list(range(1, params.T_max + 1))
     M   = sd.module_ids
-    K   = [1, 2]
+    K   = list(range(1, sd.n_m + 1))   # derived from data, never {1,2}
     P   = sd.group_ids
     L   = sd.levels
     min_L = min(L)
     max_L = max(L)
+    min_K = min(K)
 
     print("\n" + "=" * 60)
     print("CONSTRAINT VERIFICATION")
@@ -610,27 +745,48 @@ def verify_all(
     rep.record("C23 within-slice level precedence", len(fails_C23) == 0,
                "; ".join(fails_C23[:3]))
 
-    # ---- C24: inter-slice (slice 2 after slice 1 fully completes) ----------
+    # ---- C24: inter-slice precedence (generic over all k > min(K)) ---------
     fails_C24 = []
-    for mod in M:
-        # k=2: c_{m,2} ≥ Γ_{1, max_L} + 1
-        lb = sch.Gamma[(1, max_L)] + 1
-        if sch.c_mk[(mod, 2)] < lb - tol:
-            fails_C24.append(
-                f"m={mod}: c_mk2={sch.c_mk[(mod,2)]:.1f}<Γ_{{1,maxL}}+1={lb:.1f}"
+    for k in K:
+        if k == min_K:
+            continue
+        lb = sch.Gamma[(k - 1, max_L)] + 1
+        for mod in M:
+            if sch.c_mk[(mod, k)] < lb - tol:
+                fails_C24.append(
+                    f"m={mod},k={k}: c_mk={sch.c_mk[(mod,k)]:.1f}"
+                    f"<Γ_{{{k-1},maxL}}+1={lb:.1f}"
+                )
+    rep.record("C24 slice k starts after slice k-1 fully done",
+               len(fails_C24) == 0, "; ".join(fails_C24[:3]))
+
+    # ---- Physical: inter-slice ordering from c_mk directly ------------------
+    # Independent of Gamma (which is only lower-bounded): the earliest
+    # assembly day of slice k must strictly exceed the latest assembly
+    # day of slice k-1.
+    fails_slice = []
+    for k in K:
+        if k == min_K:
+            continue
+        prev_last  = max(sch.c_mk[(mod, k - 1)] for mod in M)
+        this_first = min(sch.c_mk[(mod, k)] for mod in M)
+        if this_first < prev_last + 1 - tol:
+            fails_slice.append(
+                f"k={k}: first day {this_first:.1f} < last day of "
+                f"k-1 ({prev_last:.1f}) + 1"
             )
-    rep.record("C24 slice-2 starts after slice-1 fully done", len(fails_C24) == 0,
-               "; ".join(fails_C24[:3]))
+    rep.record("Physical: inter-slice ordering (c_mk)", len(fails_slice) == 0,
+               "; ".join(fails_slice[:3]))
 
     # ---- C25/C26: crane exact assembly indicator ----------------------------
     fails_crane = []
+    A_size = len(M) * sd.n_m   # |A| = |M| × |K|, derived from data
     for t in T:
         asm_count = sum(sch.x[(mod, k, t)] for mod in M for k in K)
         # C25: w ≤ asm_count
         if sch.w[t] > asm_count + tol:
             fails_crane.append(f"C25 t={t}: w=1 but no assembly")
         # C26: asm_count ≤ |A|*w
-        A_size = len(M) * 2
         if asm_count > A_size * sch.w[t] + tol:
             fails_crane.append(f"C26 t={t}: asm={asm_count} but w=0")
     rep.record("C25/C26 crane = exact assembly indicator", len(fails_crane) == 0,

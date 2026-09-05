@@ -24,7 +24,7 @@ from __future__ import annotations
 # Standard library
 # ---------------------------------------------------------------------------
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 
 # ---------------------------------------------------------------------------
 # Local
@@ -191,7 +191,7 @@ def derive_t_max(
     C_bar: int,
     L_A: int,
     L_B: int,
-    n_slices: int = 2,
+    n_slices: int,
     buffer_days: int = 5,
 ) -> int:
     """
@@ -200,7 +200,8 @@ def derive_t_max(
     The bound decomposes the project into three sequential phases:
 
     1. Plate cutting:   ceil(sum_p D_p / (kappa * L_bar))
-    2. Module welding:  ceil(N_total * e_fac / W_bar)  where N_total = |M| * 2
+    2. Module welding:  ceil(N_total * e_fac / W_bar)
+       where N_total = |M| * n_slices
     3. On-site assembly: |L| * n_slices * 1 day/level/slice (daily precedence)
 
     Lead times L_A, L_B are added once each. A buffer is added to ensure
@@ -233,8 +234,10 @@ def derive_t_max(
         Max assembly crew.
     L_A, L_B : int
         Lead times [days].
-    n_slices : int, optional
-        Number of half-slices (default 2).
+    n_slices : int
+        Number of slices in the full structure. Must equal N_m from the
+        data file (one instance of each module type per slice) — never
+        a literal.
     buffer_days : int, optional
         Extra days appended for strict feasibility (default 5).
 
@@ -244,7 +247,7 @@ def derive_t_max(
         Conservative upper bound for T_max [days].
     """
     n_modules = len(sd_module_ids)
-    n_total   = n_modules * 2        # N_m=2, both slices
+    n_total   = n_modules * n_slices   # one instance per module type per slice
 
     # Phase 1: cutting (total plates = sum_p D_p)
     total_plates   = sum(sd_d_p.values())
@@ -305,12 +308,12 @@ def default_parameters(sd: object, buffer_days: int = 10) -> ModelParameters:
     params.q_B = max_v_mod * 2.0
 
     # Inventory caps: hold a reasonable fraction of the total stock
-    # پلیت اینونتوری باید درصدی از حجم پلیت ها باشه نه ماژول خب. دردشو خیلی کم میکنم
-    params.Q_fac = total_v_mod * 0.1   # plate inventory ~ 30% of all modules
+    # پلیت اینونتوری باید درصدی از حجم پلیت ها باشه نه ماژول خب. درصدشو خیلی کم میکنم
+    params.Q_fac = total_v_mod * 0.1   # plate inventory ~ 10% of all modules
     params.Q_wh  = total_v_mod * 0.4   # warehouse ~ 40%
     params.Q_st  = total_v_mod * 0.4   # site ~ 40%
 
-    # Compute T_max
+    # Compute T_max (n_slices = N_m from the data file, never a literal)
     params.T_max = derive_t_max(
         sd_module_ids=sd.module_ids,
         sd_group_ids=sd.group_ids,
@@ -324,7 +327,167 @@ def default_parameters(sd: object, buffer_days: int = 10) -> ModelParameters:
         C_bar=params.C_bar,
         L_A=params.L_A,
         L_B=params.L_B,
+        n_slices=sd.n_m,
         buffer_days=buffer_days,
     )
 
     return params
+
+
+# ---------------------------------------------------------------------------
+# Manual override layer (highest precedence)
+# ---------------------------------------------------------------------------
+
+def make_parameters(
+    sd: object,
+    buffer_days: int = 10,
+    overrides: dict[str, object] | None = None,
+) -> ModelParameters:
+    """
+    Build ModelParameters with explicit per-run override support.
+
+    Precedence order (highest wins):
+        1. manual override  — any entry in *overrides*
+        2. derived          — values computed from the data by
+                              default_parameters() / derive_t_max()
+        3. default          — ModelParameters field defaults
+
+    derive_t_max() and default_parameters() are used unchanged; this
+    function only layers overrides on top of their result. If any
+    T_max *input* (kappa, L_bar, e_fac, W_bar, e_site, C_bar, L_A, L_B)
+    is overridden but ``T_max`` itself is not, T_max is re-derived from
+    the overridden inputs so the planning horizon stays consistent with
+    them. An explicit ``overrides["T_max"]`` always wins.
+
+    Parameters
+    ----------
+    sd : StructureData
+        Populated structural data object (from load_structure_data).
+    buffer_days : int, optional
+        Days added to T_max beyond the minimum bound (default 10).
+    overrides : dict or None, optional
+        Mapping of ModelParameters field name → value, applied with
+        highest precedence. Unknown field names raise KeyError so a
+        typo cannot silently fall back to a default.
+
+    Returns
+    -------
+    ModelParameters
+
+    Raises
+    ------
+    KeyError
+        If *overrides* contains a name that is not a ModelParameters
+        field.
+    """
+    params = default_parameters(sd, buffer_days=buffer_days)
+    if not overrides:
+        return params
+
+    valid_fields = {f.name for f in fields(ModelParameters)}
+    unknown = sorted(set(overrides) - valid_fields)
+    if unknown:
+        raise KeyError(
+            f"Unknown ModelParameters override(s): {unknown}. "
+            f"Valid fields: {sorted(valid_fields)}"
+        )
+
+    for name, value in overrides.items():
+        setattr(params, name, value)
+
+    if "T_max" not in overrides:
+        params.T_max = derive_t_max(
+            sd_module_ids=sd.module_ids,
+            sd_group_ids=sd.group_ids,
+            sd_d_p=sd.d_p,
+            sd_levels=sd.levels,
+            kappa=params.kappa,
+            L_bar=params.L_bar,
+            e_fac=params.e_fac,
+            W_bar=params.W_bar,
+            e_site=params.e_site,
+            C_bar=params.C_bar,
+            L_A=params.L_A,
+            L_B=params.L_B,
+            n_slices=sd.n_m,
+            buffer_days=buffer_days,
+        )
+
+    return params
+
+
+# ---------------------------------------------------------------------------
+# Solver stopping-criteria defaults
+# ---------------------------------------------------------------------------
+
+@dataclass
+class SolverSettings:
+    """
+    Stopping criteria for the exact solver (CBC).
+
+    Defaults are calibrated for dummy-dataset verification runs:
+
+    - ``mip_gap = 0.0`` requires a *proven* optimum. Verification runs
+      exist to certify the formulation, and the scaling study measures
+      time-to-proven-optimality; a nonzero default gap would let the
+      solver stop at sub-optimal incumbents, masking small formulation
+      errors and contaminating the scaling curve.
+    - ``time_limit_s = 600.0`` (10 minutes) is generous for the dummy
+      instances (which solve in seconds) yet bounded, so a scaling-study
+      run that blows up terminates and gets logged with a time-limit
+      termination condition instead of stalling the whole sweep.
+
+    Either criterion can be disabled by setting it to ``None``
+    (no time cap / require exact optimality).
+
+    Precedence (same contract as make_parameters): a value passed
+    manually per run > a SolverSettings instance built for the session
+    > these class defaults.
+    """
+
+    time_limit_s: float | None = 600.0
+    """Wall-clock time limit per solve [s]. None disables the limit."""
+
+    mip_gap: float | None = 0.0
+    """Relative MIP gap at which the solver may stop. None or 0.0
+    requires a proven optimum."""
+
+
+DEFAULT_SOLVER_SETTINGS = SolverSettings()
+"""Module-level defaults consumed by GridshellMILP.solve() when the
+caller does not pass explicit stopping criteria."""
+
+
+def make_solver_settings(
+    overrides: dict[str, object] | None = None,
+) -> SolverSettings:
+    """
+    Build SolverSettings with explicit override support.
+
+    Same precedence contract as make_parameters():
+    manual override > default.
+
+    Parameters
+    ----------
+    overrides : dict or None, optional
+        Mapping of SolverSettings field name → value. Unknown names
+        raise KeyError.
+
+    Returns
+    -------
+    SolverSettings
+    """
+    settings = SolverSettings()
+    if not overrides:
+        return settings
+
+    valid_fields = {f.name for f in fields(SolverSettings)}
+    unknown = sorted(set(overrides) - valid_fields)
+    if unknown:
+        raise KeyError(
+            f"Unknown SolverSettings override(s): {unknown}. "
+            f"Valid fields: {sorted(valid_fields)}"
+        )
+    for name, value in overrides.items():
+        setattr(settings, name, value)
+    return settings

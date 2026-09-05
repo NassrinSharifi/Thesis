@@ -38,6 +38,16 @@ import pandas as pd
 
 
 # ---------------------------------------------------------------------------
+# Schema constants
+# ---------------------------------------------------------------------------
+
+EDGE_COLS = ["edge A", "edge B", "edge C", "edge D"]
+"""Module-edge columns in the "Modules (for a half)" sheet. The number
+of plates per module is defined by this schema list (len(EDGE_COLS)),
+never by a literal in validation code."""
+
+
+# ---------------------------------------------------------------------------
 # Output dataclass
 # ---------------------------------------------------------------------------
 
@@ -69,8 +79,10 @@ class StructureData:
     """M_ℓ: mapping from level index ℓ → list of module type labels at that level."""
 
     # --- Scalar structural parameters ------------------------------------
-    n_m: int = 2
-    """N_m: total instances of each module type in the full structure (= 2)."""
+    n_m: int
+    """N_m: total instances of each module type in the full structure,
+    read from the 'Total number in structure' column (= number of
+    slices; 2 for half-slices, but never assumed in code)."""
 
     theta_mm: float = 7.5
     """θ: plate thickness in mm [ASSUMPTION from project specification]."""
@@ -190,10 +202,8 @@ def load_structure_data(path: str | Path, theta_mm: float = 7.5) -> StructureDat
     }
 
     # ------------------------------------------------------------------
-    # 3. Build a_mp from edge columns
+    # 3. Build a_mp from edge columns (schema constant EDGE_COLS)
     # ------------------------------------------------------------------
-    edge_cols = ["edge A", "edge B", "edge C", "edge D"]
-
     # plate_index → group_id
     plate_to_group: dict[str, str] = {}
     for _, row in df_plates.iterrows():
@@ -206,7 +216,7 @@ def load_structure_data(path: str | Path, theta_mm: float = 7.5) -> StructureDat
 
     for _, row in df_mods.iterrows():
         mod = str(row["Type"])
-        for ecol in edge_cols:
+        for ecol in EDGE_COLS:
             plate_idx = str(row[ecol])
             grp = plate_to_group[plate_idx]
             a_mp[(mod, grp)] = 1
@@ -275,12 +285,15 @@ def _validate(
         On first invariant violation found.
     """
     errors: list[str] = []
+    n_edges = len(EDGE_COLS)   # plates per module, from the schema
 
-    # V1: sum_p a_mp == 4 for all m
+    # V1: sum_p a_mp == n_edges for all m
     for mod in module_ids:
         s = sum(a_mp[(mod, grp)] for grp in group_ids)
-        if s != 4:
-            errors.append(f"V1: module {mod} has sum_p a_mp={s}, expected 4")
+        if s != n_edges:
+            errors.append(
+                f"V1: module {mod} has sum_p a_mp={s}, expected {n_edges}"
+            )
 
     # V2: per-module group distinctness (binary check: max a_mp ∈ {0,1})
     for mod in module_ids:
@@ -289,10 +302,15 @@ def _validate(
             if v not in (0, 1):
                 errors.append(f"V2: a_mp[{mod},{grp}]={v} not binary")
 
-    # V3: D_p ∈ {4, 8}
+    # V3: D_p must be a positive multiple of N_m (D_p = usage_count * N_m
+    # by construction; the specific value set, e.g. {4, 8} for the real
+    # data with N_m = 2, is dataset-dependent and never hardcoded).
     for grp in group_ids:
-        if d_p[grp] not in (4, 8):
-            errors.append(f"V3: group {grp} D_p={d_p[grp]} not in {{4,8}}")
+        if d_p[grp] <= 0 or d_p[grp] % n_m != 0:
+            errors.append(
+                f"V3: group {grp} D_p={d_p[grp]} is not a positive "
+                f"multiple of N_m={n_m}"
+            )
 
     # V5: all volumes positive
     for mod, vol in v_mod_m3.items():

@@ -45,7 +45,7 @@ They exist to be imported.
 
 ### Jupyter notebooks → notebooks/
 - Exploring solvers and algorithms
-- Testing and validating the simulation
+- Verifying the model against the formulation
 - Running and comparing scenarios
 - Visualizing results and Pareto fronts
 - Any interactive, iterative, or experimental work
@@ -58,13 +58,14 @@ notebook.
 
 ## Integration Principle
 
-Optimization and simulation are one integrated system.
+Model construction, solving, and verification are one integrated system.
 
-- Both live under src/ and share the same Python environment
-- The optimizer calls the simulation directly to evaluate objectives
+- All live under src/ and share the same Python environment
+- The solver driver builds the model and evaluates both objectives
+  directly
 - No manual data passing between separate scripts
 - A single notebook can run the full pipeline:
-  load data → initialize simulation → run optimizer → save results
+  load data → build model → solve → verify → save results
 
 Claude Code must propose the internal structure of src/ based on what
 is actually being built. Do not impose a fixed file structure before
@@ -72,7 +73,7 @@ the code exists.
 
 ## Results
 
-All outputs — Pareto fronts, simulation logs, performance metrics,
+All outputs — Pareto fronts, solver run logs, performance metrics,
 comparison tables — are saved to results/.
 
 - Never overwrite an existing result file

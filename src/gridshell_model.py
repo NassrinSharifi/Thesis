@@ -31,7 +31,7 @@ import pyomo.environ as pyo
 # Local
 # ---------------------------------------------------------------------------
 from src.data_loader import StructureData
-from src.model_config import ModelParameters
+from src.model_config import ModelParameters, DEFAULT_SOLVER_SETTINGS
 
 
 # ---------------------------------------------------------------------------
@@ -39,14 +39,20 @@ from src.model_config import ModelParameters
 # ---------------------------------------------------------------------------
 Objective = Literal["F1", "F2"]
 
+# Sentinel distinguishing "argument not supplied" (fall back to
+# DEFAULT_SOLVER_SETTINGS) from an explicit None (criterion disabled).
+_UNSET = object()
+
 # ---------------------------------------------------------------------------
 # Solver control-option name mapping (solver name -> Pyomo options key).
-# CBC and GLPK expose time-limit / relative-gap stopping criteria under
-# different option keys; this keeps solve() solver-agnostic instead of
-# hardcoding CBC-only flag names.
+# Kept as a lookup rather than inlined CBC flag names so that adding
+# another solver later is a one-line change and solve() stays
+# solver-agnostic. Each entry is (option key, value converter).
 # ---------------------------------------------------------------------------
-_TIME_LIMIT_OPTION = {"cbc": "seconds", "glpk": "tmlim"}
-_MIP_GAP_OPTION    = {"cbc": "ratioGap", "glpk": "mipgap"}
+_TIME_LIMIT_OPTION = {
+    "cbc": ("seconds", float),
+}
+_MIP_GAP_OPTION = {"cbc": "ratioGap"}
 
 
 # ---------------------------------------------------------------------------
@@ -68,6 +74,14 @@ class GridshellMILP:
         Parsed structural data (sets and structural parameters).
     params : ModelParameters
         All operational and economic parameters.
+    tighten : bool, optional
+        Apply the [MOD-11] formulation strengthening (default True):
+        disaggregated crane linking, implied-integer inventory domains,
+        precedence time windows, and redundant valid inequalities. All
+        four are optimum-preserving; they only tighten the LP
+        relaxation and shrink the search tree. Pass False to reproduce
+        the pre-MOD-11 baseline model exactly, which is what the
+        scaling study uses for its before/after comparison.
 
     Attributes
     ----------
@@ -75,12 +89,20 @@ class GridshellMILP:
         The fully constructed Pyomo model.
     sd : StructureData
     params : ModelParameters
+    tighten : bool
     """
 
-    def __init__(self, sd: StructureData, params: ModelParameters) -> None:
-        self.sd     = sd
-        self.params = params
-        self.model  = pyo.ConcreteModel(name="GridshellMILP")
+    def __init__(
+        self,
+        sd: StructureData,
+        params: ModelParameters,
+        tighten: bool = True,
+    ) -> None:
+        self.sd         = sd
+        self.params     = params
+        self.tighten    = tighten
+        self.n_x_fixed  = 0     # set by _apply_time_windows when tighten
+        self.model      = pyo.ConcreteModel(name="GridshellMILP")
         self._build()
 
     # -----------------------------------------------------------------------
@@ -92,11 +114,24 @@ class GridshellMILP:
         objective: Objective,
         solver: str = "cbc",
         tee: bool = False,
-        time_limit_s: float | None = 300.0,
-        mip_gap: float | None = 0.02,
+        time_limit_s: float | None = _UNSET,
+        mip_gap: float | None = _UNSET,
     ) -> pyo.SolverResults:
         """
         Activate one objective, deactivate the other, and solve.
+
+        Constraint activation follows the alpha-weight deactivation rule
+        (Assumption 9 in formulation/main.tex), extended to the solve
+        mode: under a cost-only solve (objective="F1") the entire
+        stage-timing block (C27a-d, C28a-c, C29a-c, C30a-c) is
+        deactivated, because none of the timing bookkeeping variables
+        (u, zeta, S, F, Delta) is pinned by objective pressure when F2
+        is absent — their reported values would be arbitrary. Stage
+        spans for a cost-only run are instead derived post-solve from
+        the physical decisions via
+        src.verification.compute_true_spans(). Under objective="F2" the
+        full timing block is active (with the per-stage alpha rule of
+        Assumption 9 applied), so bi-objective behaviour is unchanged.
 
         Parameters
         ----------
@@ -107,22 +142,26 @@ class GridshellMILP:
         tee : bool, optional
             Stream solver output to stdout (default False).
         time_limit_s : float or None, optional
-            Wall-clock solve time limit in seconds (default 300.0).
+            Wall-clock solve time limit in seconds. Defaults to
+            model_config.DEFAULT_SOLVER_SETTINGS.time_limit_s.
             Pass None to disable and let the solver run to proven
-            optimality. [ASSUMPTION] A bounded, near-optimal solve is
-            acceptable for Phase 2a verification; see C28a/C29a/C30a
-            discussion for why the current formulation can otherwise
-            run for hours on this instance size.
+            optimality.
         mip_gap : float or None, optional
             Relative MIP optimality gap at which the solver may stop,
-            e.g. 0.02 = 2% (default 0.02). Pass None to require exact
-            optimality.
+            e.g. 0.02 = 2%. Defaults to
+            model_config.DEFAULT_SOLVER_SETTINGS.mip_gap. Pass None to
+            require exact optimality.
 
         Returns
         -------
         pyo.SolverResults
             Pyomo solver results object.
         """
+        if time_limit_s is _UNSET:
+            time_limit_s = DEFAULT_SOLVER_SETTINGS.time_limit_s
+        if mip_gap is _UNSET:
+            mip_gap = DEFAULT_SOLVER_SETTINGS.mip_gap
+
         m = self.model
         if objective == "F1":
             m.obj_F1.activate()
@@ -133,82 +172,7 @@ class GridshellMILP:
         else:
             raise ValueError(f"objective must be 'F1' or 'F2', got {objective!r}")
 
-        # Deactivate weighted-sum if present
-        if hasattr(m, "obj_weighted"):
-            m.obj_weighted.deactivate()
-
-        s = pyo.SolverFactory(solver)
-        self._apply_stopping_criteria(s, solver, time_limit_s, mip_gap)
-        results = s.solve(m, tee=tee)
-        return results
-
-    def weighted_sum_solve(
-        self,
-        lambda_weight: float = 0.5,
-        f1_ref: float | None = None,
-        f2_ref: float | None = None,
-        solver: str = "cbc",
-        tee: bool = False,
-        time_limit_s: float | None = 300.0,
-        mip_gap: float | None = 0.02,
-    ) -> pyo.SolverResults:
-        """
-        Solve with a normalised weighted-sum of F1 and F2.
-
-        Normalisation uses payoff-table anchors so that weights are
-        meaningful regardless of unit scale:
-            F_normalised = λ · (F1/f1_ref) + (1-λ) · (F2/f2_ref)
-
-        If anchors are not provided, raw F1+F2 is used (not recommended).
-
-        Parameters
-        ----------
-        lambda_weight : float, optional
-            Weight on F1 (cost); weight on F2 is 1 - lambda_weight.
-            Range [0, 1]. Default 0.5.
-        f1_ref : float or None, optional
-            F1 anchor value from single-objective F1 optimum.
-        f2_ref : float or None, optional
-            F2 anchor value from single-objective F2 optimum.
-        solver : str, optional
-            Pyomo solver name (default "cbc").
-        tee : bool, optional
-            Stream solver output (default False).
-        time_limit_s : float or None, optional
-            Wall-clock solve time limit in seconds (default 300.0).
-            Pass None to disable and let the solver run to proven
-            optimality.
-        mip_gap : float or None, optional
-            Relative MIP optimality gap at which the solver may stop,
-            e.g. 0.02 = 2% (default 0.02). Pass None to require exact
-            optimality.
-
-        Returns
-        -------
-        pyo.SolverResults
-        """
-        m = self.model
-        m.obj_F1.deactivate()
-        m.obj_F2.deactivate()
-
-        # Build or rebuild weighted objective
-        if hasattr(m, "obj_weighted"):
-            m.del_component(m.obj_weighted)
-
-        lam = lambda_weight
-        if f1_ref and f2_ref:
-            m.obj_weighted = pyo.Objective(
-                expr=(lam * m.F1_expr / f1_ref
-                      + (1.0 - lam) * m.F2_expr / f2_ref),
-                sense=pyo.minimize,
-            )
-        else:
-            # Fallback: raw sum (unit-inconsistent; use only for debugging)
-            m.obj_weighted = pyo.Objective(
-                expr=lam * m.F1_expr + (1.0 - lam) * m.F2_expr,
-                sense=pyo.minimize,
-            )
-            print("[WARNING] No payoff anchors supplied; using raw F1+F2 weighted sum.")
+        self._apply_objective_mode(f2_active=(objective == "F2"))
 
         s = pyo.SolverFactory(solver)
         self._apply_stopping_criteria(s, solver, time_limit_s, mip_gap)
@@ -225,33 +189,33 @@ class GridshellMILP:
         """
         Set solver-specific time-limit and relative-gap stopping options.
 
-        Without an explicit stopping criterion, CBC/GLPK run until exact
-        optimality is proven; for a MILP with a weak LP relaxation this
-        can take hours even on small instances (see C28a/C29a/C30a
-        big-M discussion). Option key names differ per solver, so the
-        mapping in `_TIME_LIMIT_OPTION` / `_MIP_GAP_OPTION` is consulted
-        instead of hardcoding one solver's flag names.
+        Without an explicit stopping criterion CBC runs until exact
+        optimality is proven, which on a large instance can take hours.
+        Option key names are solver-specific, so the mapping in
+        `_TIME_LIMIT_OPTION` / `_MIP_GAP_OPTION` is consulted instead of
+        hardcoding flag names at the call site.
 
         Parameters
         ----------
         solver_obj : pyo.SolverFactory
             Instantiated Pyomo solver interface.
         solver : str
-            Solver name (e.g. "cbc", "glpk").
+            Solver name (e.g. "cbc").
         time_limit_s : float or None
             Wall-clock time limit in seconds. None disables the limit.
         mip_gap : float or None
             Relative optimality gap. None disables the gap criterion.
         """
-        time_key = _TIME_LIMIT_OPTION.get(solver)
-        gap_key  = _MIP_GAP_OPTION.get(solver)
+        time_entry = _TIME_LIMIT_OPTION.get(solver)
+        gap_key    = _MIP_GAP_OPTION.get(solver)
 
         if time_limit_s is not None:
-            if time_key is None:
+            if time_entry is None:
                 print(f"[WARNING] No time-limit option mapped for solver "
                       f"'{solver}'; solve is unbounded.")
             else:
-                solver_obj.options[time_key] = time_limit_s
+                time_key, convert = time_entry
+                solver_obj.options[time_key] = convert(time_limit_s)
 
         if mip_gap is not None:
             if gap_key is None:
@@ -259,6 +223,96 @@ class GridshellMILP:
                       f"'{solver}'; solve requires exact optimality.")
             else:
                 solver_obj.options[gap_key] = mip_gap
+
+    # -----------------------------------------------------------------------
+    # Objective-mode constraint activation (Assumption 9, extended)
+    # -----------------------------------------------------------------------
+
+    # Stage-timing bookkeeping block: activity indicators (C27a-c), the
+    # cumulative first-occurrence indicators (C27d), and the stage
+    # start/finish/duration constraints (C28-C30). None of these
+    # restricts the physical schedule: C27a-c are implied by C1/C8/C12
+    # with the variable bounds on n_L/n_A/n_B whenever u=1, and
+    # C28-C30 only define S/F/Delta from u, zeta, and Gamma.
+    _TIMING_CONSTRAINTS = (
+        "C27a", "C27b", "C27c",
+        "C27d_P_base", "C27d_P_lb", "C27d_P_mono", "C27d_P_ub",
+        "C27d_A_base", "C27d_A_lb", "C27d_A_mono", "C27d_A_ub",
+        "C27d_B_base", "C27d_B_lb", "C27d_B_mono", "C27d_B_ub",
+        "C28a", "C28b", "C28c",
+        "C29a", "C29b", "C29c",
+        "C30a", "C30b", "C30c",
+        # [MOD-11] stage-duration cuts; present only when tighten=True,
+        # hence the hasattr filter in timing_constraint_names().
+        "VI8_site_span", "VI9_fac_span", "VI10_wh_span",
+    )
+
+    def timing_constraint_names(self) -> tuple[str, ...]:
+        """
+        Names of the stage-timing constraints present on this model.
+
+        Filters _TIMING_CONSTRAINTS by what was actually constructed, so
+        a baseline model (tighten=False, no VI8-VI10) and a strengthened
+        one share the same activation logic.
+
+        Returns
+        -------
+        tuple of str
+            Constraint component names to activate/deactivate together.
+        """
+        return tuple(name for name in self._TIMING_CONSTRAINTS
+                     if hasattr(self.model, name))
+
+    def _apply_objective_mode(self, f2_active: bool) -> None:
+        """
+        Activate/deactivate the stage-timing block for the current solve
+        mode, per the alpha-weight deactivation rule (Assumption 9 in
+        formulation/main.tex), extended to cover the cost-only mode.
+
+        f2_active = False (cost-only solve):
+            The whole timing block is deactivated. Rationale: the
+            activity indicators u are only lower-bounded by activity
+            (C27a-c force u=1 on active days but nothing forces u=0 on
+            idle days), so without F2 pressure the solver may set them
+            arbitrarily; zeta, S, F, and Delta inherit that
+            arbitrariness (F_fac/F_wh via the one-sided C28b/C29b,
+            F_site via the one-sided C22 bound on Gamma). Deactivating
+            the block removes these meaningless bookkeeping variables
+            from the solved model; true stage spans are derived
+            post-solve from the physical decisions
+            (src.verification.compute_true_spans).
+
+        f2_active = True (any solve in which F2 carries weight):
+            The full block is activated, then the per-stage rule of
+            Assumption 9 is applied: a stage whose alpha weight is zero
+            has its one-sided finish bound and duration equality
+            (C28b-c / C29b-c) deactivated because nothing pins them.
+            C30a-c always remain active in this mode, as required by
+            Assumption 9.
+
+        Parameters
+        ----------
+        f2_active : bool
+            Whether F2 carries strictly positive weight in the active
+            objective.
+        """
+        m = self.model
+
+        if not f2_active:
+            for name in self.timing_constraint_names():
+                getattr(m, name).deactivate()
+            return
+
+        for name in self.timing_constraint_names():
+            getattr(m, name).activate()
+
+        if pyo.value(m.alpha_fac) == 0:
+            m.C28b.deactivate()
+            m.C28c.deactivate()
+        if pyo.value(m.alpha_wh) == 0:
+            m.C29b.deactivate()
+            m.C29c.deactivate()
+        # alpha_site = 0: C30a-c stay active (Assumption 9).
 
     # -----------------------------------------------------------------------
     # Model construction (called once in __init__)
@@ -272,6 +326,9 @@ class GridshellMILP:
         self._build_vars()
         self._build_constraints()
         self._build_objectives()
+        if self.tighten:
+            self._apply_time_windows()
+            self._build_valid_inequalities()
 
     # -----------------------------------------------------------------------
     # 1. Sets
@@ -294,9 +351,12 @@ class GridshellMILP:
         m.M = pyo.Set(initialize=sd.module_ids, ordered=True,
                       doc="Module type set. (main.tex §1.1)")
 
-        # K = {1, 2}: half-slice indices
-        m.K = pyo.Set(initialize=[1, 2], ordered=True,
-                      doc="Half-slice index set K={1,2}. (main.tex §1.1)")
+        # K = {1, ..., N_m}: slice indices, derived from the data file.
+        # One instance of each module type exists per slice, so the
+        # number of slices equals N_m (main.tex §1.1/§1.2); never a
+        # literal — supports halves, thirds, quarters, etc.
+        m.K = pyo.Set(initialize=range(1, sd.n_m + 1), ordered=True,
+                      doc="Slice index set K={1..N_m}. (main.tex §1.1)")
 
         # P: plate group types
         m.P = pyo.Set(initialize=sd.group_ids, ordered=True,
@@ -315,7 +375,7 @@ class GridshellMILP:
         # A = M × K (physical module instances)
         m.A = pyo.Set(initialize=[(mod, k)
                                    for mod in sd.module_ids
-                                   for k in [1, 2]],
+                                   for k in range(1, sd.n_m + 1)],
                       doc="A = M × K: physical module instances. (main.tex §1.1)")
 
     # -----------------------------------------------------------------------
@@ -340,7 +400,8 @@ class GridshellMILP:
         )
         m.N_m = pyo.Param(
             initialize=sd.n_m,
-            doc="N_m: instances per module type = 2. (main.tex §1.2)",
+            doc="N_m: instances per module type (= |K|, from data). "
+                "(main.tex §1.2)",
         )
         m.v_mod = pyo.Param(
             m.M,
@@ -418,6 +479,19 @@ class GridshellMILP:
         sd = self.sd
         p  = self.params
 
+        # [MOD-11] Implied-integer inventory domains.
+        # I^pl, I^FM, I^WH, I^ST need not be *declared* integer: with
+        # zero initial inventory, each balance equation (C3, C7, C10,
+        # C15) expresses the end-of-day level as a sum and difference of
+        # quantities that are themselves integer (q, y, s^A, s^B, x). By
+        # induction on t, every feasible solution therefore assigns them
+        # integer values automatically. Declaring them continuous
+        # removes them from branching without enlarging the set of
+        # integer-feasible solutions — the optimum is unchanged.
+        # tighten=False restores the literal C31b/C31d declarations.
+        inv_domain = (pyo.NonNegativeReals if self.tighten
+                      else pyo.NonNegativeIntegers)
+
         # --- Production (C31a, C31b) ------------------------------------
         m.n_L = pyo.Var(
             m.T,
@@ -432,8 +506,9 @@ class GridshellMILP:
         )
         m.I_pl = pyo.Var(
             m.P, m.T,
-            domain=pyo.NonNegativeIntegers,
-            doc="I^pl_{pt}: factory plate inventory eod. (main.tex §1.3, C31b)",
+            domain=inv_domain,
+            doc="I^pl_{pt}: factory plate inventory eod. Implied-integer "
+                "via C3. (main.tex §1.3, C31b; MOD-11)",
         )
 
         # --- Factory assembly (C31c, C31d) ------------------------------
@@ -450,8 +525,9 @@ class GridshellMILP:
         )
         m.I_FM = pyo.Var(
             m.M, m.T,
-            domain=pyo.NonNegativeIntegers,
-            doc="I^FM_{mt}: factory finished-module buffer eod. (main.tex §1.3)",
+            domain=inv_domain,
+            doc="I^FM_{mt}: factory finished-module buffer eod. "
+                "Implied-integer via C7. (main.tex §1.3; MOD-11)",
         )
 
         # --- Path A transport (C31e) ------------------------------------
@@ -470,8 +546,9 @@ class GridshellMILP:
         # --- Warehouse inventory ----------------------------------------
         m.I_WH = pyo.Var(
             m.M, m.T,
-            domain=pyo.NonNegativeIntegers,
-            doc="I^WH_{mt}: warehouse inventory eod. (main.tex §1.3)",
+            domain=inv_domain,
+            doc="I^WH_{mt}: warehouse inventory eod. Implied-integer "
+                "via C10. (main.tex §1.3; MOD-11)",
         )
 
         # --- Path B transport (C31f) ------------------------------------
@@ -490,8 +567,9 @@ class GridshellMILP:
         # --- Site inventory --------------------------------------------
         m.I_ST = pyo.Var(
             m.M, m.T,
-            domain=pyo.NonNegativeIntegers,
-            doc="I^ST_{mt}: site module inventory eod. (main.tex §1.3)",
+            domain=inv_domain,
+            doc="I^ST_{mt}: site module inventory eod. Implied-integer "
+                "via C15. (main.tex §1.3; MOD-11)",
         )
 
         # --- On-site assembly (C31g, C31h) ------------------------------
@@ -953,11 +1031,11 @@ class GridshellMILP:
         # C24: inter-slice precedence (generalised, MOD-6).
         # Implements (C24) from formulation/main.tex.
         # Slice k cannot begin until slice k-1 fully completes.
-        # min_K  = min(sd.module_ids)   # not used; we use integer 1  #این غلطه پایین درستش رو نوشتم
+        # Applies to all k > min(K); generic over any |K| and |L|.
         min_K = min(self.model.K)
-        max_L  = max(sd.levels)
+        max_L = max(sd.levels)
         def _C24(model, mod, k):
-            if k <= 1:
+            if k <= min_K:
                 return pyo.Constraint.Skip
             return model.c_mk[mod, k] >= model.Gamma[k - 1, max_L] + 1
         m.C24 = pyo.Constraint(m.M, m.K, rule=_C24,
@@ -968,8 +1046,7 @@ class GridshellMILP:
     def _c_crane(self) -> None:
         m  = self.model
         sd = self.sd
-        # A_size = len(sd.module_ids) * 2  # |A| = |M| × |K| # این کلی نیست درستش رو پایین نوشتم
-        A_size = len(sd.module_ids) * len(self.model.K)  # |A| = |M| × |K| 
+        A_size = len(sd.module_ids) * len(self.model.K)  # |A| = |M| × |K|
 
         # C25: w_t = 0 if no assembly on day t.
         # Implements (C25) from formulation/main.tex.
@@ -982,12 +1059,35 @@ class GridshellMILP:
 
         # C26: w_t = 1 if any assembly on day t.
         # Implements (C26) from formulation/main.tex.
-        def _C26(model, t):
-            return (sum(model.x[mod, k, t]
-                        for mod in model.M for k in model.K)
-                    <= A_size * model.w[t])
-        m.C26 = pyo.Constraint(m.T, rule=_C26,
-                                doc="(C26) sum_{m,k} x_{mkt} ≤ |A|·w_t.")
+        #
+        # [MOD-11] Disaggregated form. The aggregated big-M version
+        #   sum_{m,k} x_mkt <= |A| * w_t
+        # and the disaggregated version
+        #   x_mkt <= w_t   for all (m,k)
+        # enforce the same implication over binary x, but their LP
+        # relaxations differ enormously. Under the aggregate form the LP
+        # spreads x thinly over the horizon and buys w_t at 1/|A| of its
+        # true cost: on the 6-module dummy instance the relaxation
+        # priced ~1 crane-day instead of the |L|*|K| = 6 that precedence
+        # actually forces, giving away ~37% of the F1 lower bound at
+        # this single constraint. The disaggregated form is the standard
+        # tight linearization and costs |A|*|T| rows instead of |T|.
+        if self.tighten:
+            def _C26(model, mod, k, t):
+                return model.x[mod, k, t] <= model.w[t]
+            m.C26 = pyo.Constraint(
+                m.M, m.K, m.T, rule=_C26,
+                doc="(C26) x_{mkt} ≤ w_t (disaggregated, MOD-11).",
+            )
+        else:
+            def _C26(model, t):
+                return (sum(model.x[mod, k, t]
+                            for mod in model.M for k in model.K)
+                        <= A_size * model.w[t])
+            m.C26 = pyo.Constraint(
+                m.T, rule=_C26,
+                doc="(C26) sum_{m,k} x_{mkt} ≤ |A|·w_t (aggregated big-M).",
+            )
 
         # C27a: production activity indicator.
         # Implements (C27a) from formulation/main.tex.
@@ -1034,7 +1134,7 @@ class GridshellMILP:
         m  = self.model
         sd = self.sd
         max_L = max(sd.levels)
-        max_K = 2   # K = {1, 2}
+        max_K = max(m.K)   # last slice index, derived from data (|K| = N_m)
 
         # C28a: factory stage start (pinned to first production day).
         # Implements (C28a) from formulation/main.tex.
@@ -1115,13 +1215,210 @@ class GridshellMILP:
         # C30d REMOVED — see formulation/main.tex MOD-3 changelog.
 
     # -----------------------------------------------------------------------
+    # 4b. [MOD-11] Precedence time windows (preprocessing)
+    # -----------------------------------------------------------------------
+
+    def assembly_time_window(self, mod: str, k: int) -> tuple[int, int]:
+        """
+        Earliest and latest feasible assembly day for instance (m, k).
+
+        Derived by propagating the precedence constraints, exactly as in
+        critical-path preprocessing for the RCPSP:
+
+        - C23 forces a strict one-day gap between consecutive
+          installation levels within a slice, so an instance at level
+          rank r(m) (0-based position of ℓ(m) among the sorted levels)
+          must be preceded by at least r(m) days of lower-level work in
+          its own slice, and followed by at least |L| - 1 - r(m) days of
+          higher-level work.
+        - C24 forces slice k to start strictly after slice k-1 completes
+          at every level, so (k - min K) full slices of |L| days each
+          must precede it, and (max K - k) must follow it.
+
+        Both bounds are implied by existing constraints; fixing
+        x[m,k,t] = 0 outside the window removes variables without
+        removing any feasible schedule.
+
+        Parameters
+        ----------
+        mod : str
+            Module type label.
+        k : int
+            Slice index.
+
+        Returns
+        -------
+        (int, int)
+            (earliest_day, latest_day), both inclusive and clipped to
+            the planning horizon.
+        """
+        sd      = self.sd
+        levels  = sorted(sd.levels)
+        n_lv    = len(levels)
+        rank    = levels.index(sd.level_of_module[mod])
+        min_K   = min(self.model.K)
+        max_K   = max(self.model.K)
+        T_max   = self.params.T_max
+
+        earliest = (k - min_K) * n_lv + rank + 1
+        latest   = T_max - ((max_K - k) * n_lv + (n_lv - 1 - rank))
+        return max(1, earliest), min(T_max, latest)
+
+    def _apply_time_windows(self) -> None:
+        """
+        Fix x[m,k,t] = 0 outside each instance's precedence time window.
+
+        Optimum-preserving preprocessing: every fixed variable is one
+        that C23/C24 already forbid from taking value 1. Reduces the
+        binary count directly rather than relying on the solver's own
+        presolve to rediscover the same implications.
+
+        Raises
+        ------
+        ValueError
+            If T_max is shorter than the |L|·|K| days that precedence
+            alone requires, which would make every window empty and the
+            model trivially infeasible. derive_t_max() always returns a
+            horizon above this floor; only a manual T_max override can
+            trigger it, and failing loudly here beats an unexplained
+            infeasible solve.
+        """
+        m = self.model
+        floor_days = len(self.sd.levels) * self.sd.n_m
+        if self.params.T_max < floor_days:
+            raise ValueError(
+                f"T_max={self.params.T_max} is below the precedence floor "
+                f"|L|·|K|={floor_days} days; no feasible schedule exists. "
+                "Raise T_max or reduce the level/slice count."
+            )
+
+        n_fixed = 0
+        for mod in m.M:
+            for k in m.K:
+                lo, hi = self.assembly_time_window(mod, k)
+                for t in m.T:
+                    if t < lo or t > hi:
+                        m.x[mod, k, t].fix(0)
+                        n_fixed += 1
+        self.n_x_fixed = n_fixed
+
+    # -----------------------------------------------------------------------
+    # 4c. [MOD-11] Valid inequalities (redundant; tighten the relaxation)
+    # -----------------------------------------------------------------------
+
+    def _build_valid_inequalities(self) -> None:
+        """
+        Add redundant-but-valid cuts that hand the LP relaxation the
+        combinatorial minima it cannot otherwise infer.
+
+        Every inequality here is implied by the existing constraints
+        over *integer* solutions, so the integer feasible set — and
+        therefore the optimum — is unchanged. Their purpose is purely to
+        raise the root LP bound: each mirrors one term of
+        src.bounds.analytic_lower_bound_f1(), which is provably valid
+        but which the relaxation on its own values far below truth.
+
+        VI1  crane days   : sum_t w_t >= |L| * |K|          (C23/C24 + C25/C26)
+        VI2  welder days  : sum_t g^W_t >= ceil(e^fac * |A|)   (C5 at t=T_max)
+        VI3  crew days    : sum_t g^C_t >= ceil(e^site * |A|)  (C18 at t=T_max)
+        VI4  line days    : sum_t n^L_t >= ceil(sum_p D_p / kappa)  (C1, C2)
+        VI5  Path A trips : sum_t n^A_t >= ceil(V_total / q^A)      (C8, C6)
+        VI6  Path B trips : sum_t n^B_t >= ceil(V_total / q^B)      (C12, C17)
+        VI7  setups       : sum_t sigma_pt >= 1 for every p with D_p > 0
+                                                          (C2 + CS1a/CS2/CS3)
+        """
+        import math as _math
+
+        m  = self.model
+        sd = self.sd
+        p  = self.params
+
+        n_a      = len(sd.module_ids) * sd.n_m          # |A|
+        asm_days = len(sd.levels) * sd.n_m              # |L| * |K|
+        v_total  = sum(sd.v_mod_m3[mod] * sd.n_m for mod in sd.module_ids)
+        n_plates = sum(sd.d_p.values())
+
+        # VI1: at least one crane-active day per (level, slice) pair.
+        m.VI1_crane_days = pyo.Constraint(
+            expr=sum(m.w[t] for t in m.T) >= asm_days,
+            doc="(VI1) sum_t w_t ≥ |L|·|K| (MOD-11).",
+        )
+
+        # VI2/VI3: total effort pools, integer-rounded.
+        m.VI2_welder_days = pyo.Constraint(
+            expr=sum(m.g_W[t] for t in m.T) >= _math.ceil(p.e_fac * n_a),
+            doc="(VI2) sum_t g^W_t ≥ ⌈e^fac·|A|⌉ (MOD-11).",
+        )
+        m.VI3_crew_days = pyo.Constraint(
+            expr=sum(m.g_C[t] for t in m.T) >= _math.ceil(p.e_site * n_a),
+            doc="(VI3) sum_t g^C_t ≥ ⌈e^site·|A|⌉ (MOD-11).",
+        )
+
+        # VI4: cutting capacity must cover total plate demand.
+        m.VI4_line_days = pyo.Constraint(
+            expr=sum(m.n_L[t] for t in m.T)
+                 >= _math.ceil(n_plates / p.kappa),
+            doc="(VI4) sum_t n^L_t ≥ ⌈Σ_p D_p/κ⌉ (MOD-11).",
+        )
+
+        # VI5/VI6: every module instance crosses each leg exactly once.
+        m.VI5_trucks_A = pyo.Constraint(
+            expr=sum(m.n_A[t] for t in m.T) >= _math.ceil(v_total / p.q_A),
+            doc="(VI5) sum_t n^A_t ≥ ⌈V_total/q^A⌉ (MOD-11).",
+        )
+        m.VI6_trucks_B = pyo.Constraint(
+            expr=sum(m.n_B[t] for t in m.T) >= _math.ceil(v_total / p.q_B),
+            doc="(VI6) sum_t n^B_t ≥ ⌈V_total/q^B⌉ (MOD-11).",
+        )
+
+        # VI7: each demanded plate group is activated at least once.
+        def _VI7(model, grp):
+            if sd.d_p[grp] <= 0:
+                return pyo.Constraint.Skip
+            return sum(model.sigma[grp, t] for t in model.T) >= 1
+        m.VI7_setups = pyo.Constraint(
+            m.P, rule=_VI7,
+            doc="(VI7) sum_t σ_{pt} ≥ 1 for every p with D_p > 0 (MOD-11).",
+        )
+
+        # --- Stage-duration cuts (F2 side) -------------------------------
+        # VI1-VI7 all price cost variables and so leave the F2
+        # relaxation untouched: measured root LP bound for F2 was 0.0
+        # both before and after. The Delta variables are declared
+        # NonNegativeReals, and C30a lets the LP push S_site up to
+        # T_max+1 (zeta^B is only weakly linked to shipping through the
+        # aggregated big-M C27c), so Delta_site collapses to its domain
+        # floor of zero. These three cuts restore the bound directly.
+        # They belong to the timing block and are deactivated with it in
+        # a cost-only solve — see _apply_objective_mode.
+        #
+        # VI8  Delta_site >= |L|*|K|  (proven in src.bounds:
+        #      assembly cannot start before S_site, and C23/C24 force
+        #      |L|*|K| distinct assembly days thereafter)
+        # VI9  Delta_fac  >= 1        (a stage span is at least one day)
+        # VI10 Delta_wh   >= 1
+        m.VI8_site_span = pyo.Constraint(
+            expr=m.Delta_site >= asm_days,
+            doc="(VI8) Δ_site ≥ |L|·|K| (MOD-11).",
+        )
+        m.VI9_fac_span = pyo.Constraint(
+            expr=m.Delta_fac >= 1,
+            doc="(VI9) Δ_fac ≥ 1 (MOD-11).",
+        )
+        m.VI10_wh_span = pyo.Constraint(
+            expr=m.Delta_wh >= 1,
+            doc="(VI10) Δ_wh ≥ 1 (MOD-11).",
+        )
+
+    # -----------------------------------------------------------------------
     # 5. Objectives
     # -----------------------------------------------------------------------
 
     def _build_objectives(self) -> None:
         """
         Build F1 (cost) and F2 (weighted duration) as Pyomo Objective objects.
-        Stores the Pyomo expression references for weighted-sum use.
+        Stores the Pyomo expression references (F1_expr / F2_expr) so that
+        src.bounds can evaluate them outside a solve.
         Corresponds to Section 1.4 in formulation/main.tex.
         """
         m = self.model
@@ -1145,7 +1442,7 @@ class GridshellMILP:
             + sum(m.c_su * m.sigma[p, t]                 # cutting setup
                   for p in m.P for t in m.T)
         )
-        m.F1_expr = f1   # expose for weighted-sum
+        m.F1_expr = f1   # expose for bound evaluation (src.bounds)
         m.obj_F1  = pyo.Objective(expr=f1, sense=pyo.minimize,
                                    doc="(Obj.1) Minimize total cost F1.")
 

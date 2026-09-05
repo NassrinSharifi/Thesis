@@ -1,10 +1,9 @@
-This is XeTeX, Version 3.141592653-2.6-0.999997 (MiKTeX 25.12) (preloaded format=xelatex 2026.5.25)  3 JUL 2026 18:07
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.6.20)  23 AUG 2026 22:23
 entering extended mode
  restricted \write18 enabled.
- file:line:error style messages enabled.
  %&-line parsing enabled.
-**d:/My_Python_Projects/Thesis/formulation/main.tex
-(d:/My_Python_Projects/Thesis/formulation/main.tex
+**./main.tex
+(main.tex
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
 
@@ -16,14 +15,14 @@ Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
 lo
 File: size11.clo 2025/01/22 v1.4n Standard LaTeX file (size option)
 )
-\c@part=\count271
-\c@section=\count272
-\c@subsection=\count273
-\c@subsubsection=\count274
-\c@paragraph=\count275
-\c@subparagraph=\count276
-\c@figure=\count277
-\c@table=\count278
+\c@part=\count275
+\c@section=\count276
+\c@subsection=\count277
+\c@subsubsection=\count278
+\c@paragraph=\count279
+\c@subparagraph=\count280
+\c@figure=\count281
+\c@table=\count282
 \abovecaptionskip=\skip49
 \belowcaptionskip=\skip50
 \bibindent=\dimen148
@@ -54,14 +53,14 @@ Package: amsbsy 1999/11/29 v1.2d Bold Symbols
 n.sty
 Package: amsopn 2022/04/08 v2.04 operator names
 )
-\inf@bad=\count279
+\inf@bad=\count283
 LaTeX Info: Redefining \frac on input line 233.
-\uproot@=\count280
-\leftroot@=\count281
+\uproot@=\count284
+\leftroot@=\count285
 LaTeX Info: Redefining \overline on input line 398.
 LaTeX Info: Redefining \colon on input line 409.
-\classnum@=\count282
-\DOTSCASE@=\count283
+\classnum@=\count286
+\DOTSCASE@=\count287
 LaTeX Info: Redefining \ldots on input line 495.
 LaTeX Info: Redefining \dots on input line 498.
 LaTeX Info: Redefining \cdots on input line 619.
@@ -74,20 +73,20 @@ LaTeX Info: Redefining \Bigg on input line 724.
 \big@size=\dimen151
 LaTeX Font Info:    Redeclaring font encoding OML on input line 742.
 LaTeX Font Info:    Redeclaring font encoding OMS on input line 743.
-\macc@depth=\count284
+\macc@depth=\count288
 LaTeX Info: Redefining \bmod on input line 904.
 LaTeX Info: Redefining \pmod on input line 909.
 LaTeX Info: Redefining \smash on input line 939.
 LaTeX Info: Redefining \relbar on input line 969.
 LaTeX Info: Redefining \Relbar on input line 970.
-\c@MaxMatrixCols=\count285
+\c@MaxMatrixCols=\count289
 \dotsspace@=\muskip17
-\c@parentequation=\count286
-\dspbrk@lvl=\count287
+\c@parentequation=\count290
+\dspbrk@lvl=\count291
 \tag@help=\toks18
-\row@=\count288
-\column@=\count289
-\maxfields@=\count290
+\row@=\count292
+\column@=\count293
+\maxfields@=\count294
 \andhelp@=\toks19
 \eqnshift@=\dimen152
 \alignsep@=\dimen153
@@ -128,12 +127,12 @@ Package: booktabs 2020/01/12 v1.61803398 Publication quality tables
 \cmidrulesep=\dimen165
 \cmidrulekern=\dimen166
 \defaultaddspace=\dimen167
-\@cmidla=\count291
-\@cmidlb=\count292
+\@cmidla=\count295
+\@cmidlb=\count296
 \@aboverulesep=\dimen168
 \@belowrulesep=\dimen169
-\@thisruleclass=\count293
-\@lastruleclass=\count294
+\@thisruleclass=\count297
+\@lastruleclass=\count298
 \@thisrulewidth=\dimen170
 )
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/tools\longtab
@@ -143,17 +142,17 @@ Package: longtable 2025-10-13 v4.24 Multi-page Table package (DPC)
 \LTright=\skip55
 \LTpre=\skip56
 \LTpost=\skip57
-\LTchunksize=\count295
+\LTchunksize=\count299
 \LTcapwidth=\dimen171
 \LT@head=\box55
 \LT@firsthead=\box56
 \LT@foot=\box57
 \LT@lastfoot=\box58
 \LT@gbox=\box59
-\LT@cols=\count296
-\LT@rows=\count297
-\c@LT@tables=\count298
-\c@LT@chunks=\count299
+\LT@cols=\count300
+\LT@rows=\count301
+\c@LT@tables=\count302
+\c@LT@chunks=\count303
 \LT@p@ftn=\toks22
 )
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geom
@@ -173,9 +172,9 @@ Package: ifvtex 2019/10/25 v1.7 ifvtex legacy package. Use iftex instead.
 .sty
 Package: iftex 2024/12/12 v1.0g TeX engine tests
 ))
-\Gm@cnth=\count300
-\Gm@cntv=\count301
-\c@Gm@tempcnt=\count302
+\Gm@cnth=\count304
+\Gm@cntv=\count305
+\c@Gm@tempcnt=\count306
 \Gm@bindingoffset=\dimen172
 \Gm@wd@mp=\dimen173
 \Gm@odd@mp=\dimen174
@@ -207,7 +206,7 @@ Package: kvsetkeys 2022-10-05 v1.19 Key value parser (HO)
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/etoolbox\etoo
 lbox.sty
 Package: etoolbox 2025/10/02 v2.5m e-TeX tools for LaTeX (JAW)
-\etb@tempcnta=\count303
+\etb@tempcnta=\count307
 ))
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hype
 rref.sty
@@ -232,7 +231,7 @@ Package: infwarerr 2019/12/03 v1.5 Providing info/warning/error messages (HO)
 )
 Package pdftexcmds Info: \pdf@primitive is available.
 Package pdftexcmds Info: \pdf@ifprimitive is available.
-Package pdftexcmds Info: \pdfdraftmode not found.
+Package pdftexcmds Info: \pdfdraftmode found.
 ))
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/hycolor\hycol
 or.sty
@@ -250,7 +249,7 @@ Package: refcount 2019/12/15 v3.6 Data extraction from label references (HO)
 ing\gettitlestring.sty
 Package: gettitlestring 2019/12/15 v1.6 Cleanup title references (HO)
 )
-\c@section@level=\count304
+\c@section@level=\count308
 )
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/generic/stringenc\s
 tringenc.sty
@@ -258,22 +257,26 @@ Package: stringenc 2019/11/29 v1.12 Convert strings between diff. encodings (HO
 )
 )
 \@linkdim=\dimen180
-\Hy@linkcounter=\count305
-\Hy@pagecounter=\count306
+\Hy@linkcounter=\count309
+\Hy@pagecounter=\count310
 
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\pd1e
 nc.def
 File: pd1enc.def 2025-07-12 v7.01o Hyperref: PDFDocEncoding definition (HO)
+Now handling font encoding PD1 ...
+... no UTF-8 mapping file for font encoding PD1
 )
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/generic/intcalc\int
 calc.sty
 Package: intcalc 2019/12/15 v1.3 Expandable calculations with integers (HO)
 )
-\Hy@SavedSpaceFactor=\count307
+\Hy@SavedSpaceFactor=\count311
 
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\puen
 c.def
 File: puenc.def 2025-07-12 v7.01o Hyperref: PDF Unicode definition (HO)
+Now handling font encoding PU ...
+... no UTF-8 mapping file for font encoding PU
 )
 Package hyperref Info: Hyper figures OFF on input line 4195.
 Package hyperref Info: Link nesting OFF on input line 4200.
@@ -282,7 +285,7 @@ Package hyperref Info: Plain pages OFF on input line 4210.
 Package hyperref Info: Backreferencing OFF on input line 4215.
 Package hyperref Info: Implicit mode ON; LaTeX internals redefined.
 Package hyperref Info: Bookmarks ON on input line 4462.
-\c@Hy@tempcnt=\count308
+\c@Hy@tempcnt=\count312
 
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/url\url.sty
 \Urlmuskip=\muskip18
@@ -300,7 +303,7 @@ bigintcalc.sty
 Package: bigintcalc 2019/12/15 v1.5 Expandable calculations on big integers (HO
 )
 ))
-\Fld@menulength=\count309
+\Fld@menulength=\count313
 \Field@Width=\dimen182
 \Fld@charsize=\dimen183
 Package hyperref Info: Hyper figures OFF on input line 6078.
@@ -310,20 +313,17 @@ Package hyperref Info: backreferencing OFF on input line 6093.
 Package hyperref Info: Link coloring OFF on input line 6098.
 Package hyperref Info: Link coloring with OCG OFF on input line 6103.
 Package hyperref Info: PDF/A mode OFF on input line 6108.
-\Hy@abspage=\count310
-\c@Item=\count311
-\c@Hfootnote=\count312
+\Hy@abspage=\count314
+\c@Item=\count315
+\c@Hfootnote=\count316
 )
-Package hyperref Info: Driver (autodetected): hxetex.
+Package hyperref Info: Driver (autodetected): hpdftex.
 
-(C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hxet
-ex.def
-File: hxetex.def 2025-07-12 v7.01o Hyperref driver for XeTeX
-\pdfm@box=\box60
-\c@Hy@AnnotLevel=\count313
-\HyField@AnnotCount=\count314
-\Fld@listcount=\count315
-\c@bookmark@seq@number=\count316
+(C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hpdf
+tex.def
+File: hpdftex.def 2025-07-12 v7.01o Hyperref driver for pdfTeX
+\Fld@listcount=\count317
+\c@bookmark@seq@number=\count318
 
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/rerunfilechec
 k\rerunfilecheck.sty
@@ -339,11 +339,9 @@ Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
 \Hy@SectionHShift=\skip58
 )
 (C:\Users\Nassrin Sharifi\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3b
-ackend-xetex.def
-File: l3backend-xetex.def 2025-10-09 L3 backend support: XeTeX
-\g__graphics_track_int=\count317
-\g__pdfannot_backend_int=\count318
-\g__pdfannot_backend_link_int=\count319
+ackend-pdftex.def
+File: l3backend-pdftex.def 2025-10-09 L3 backend support: PDF output (pdfTeX)
+\l__color_backend_stack_int=\count319
 ) (main.aux)
 \openout1 = `main.aux'.
 
@@ -357,8 +355,6 @@ LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 15.
 LaTeX Font Info:    ... okay on input line 15.
 LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 15.
 LaTeX Font Info:    ... okay on input line 15.
-LaTeX Font Info:    Checking defaults for TU/lmr/m/n on input line 15.
-LaTeX Font Info:    ... okay on input line 15.
 LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 15.
 LaTeX Font Info:    ... okay on input line 15.
 LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 15.
@@ -369,9 +365,9 @@ LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 15.
 LaTeX Font Info:    ... okay on input line 15.
 
 *geometry* driver: auto-detecting
-*geometry* detected driver: xetex
+*geometry* detected driver: pdftex
 *geometry* verbose mode - [ preamble ] result:
-* driver: xetex
+* driver: pdftex
 * paper: a4paper
 * layout: <same size as paper>
 * layoutoffset:(h,v)=(0.0pt,0.0pt)
@@ -421,142 +417,599 @@ LaTeX Font Info:    Trying to load font information for U+msb on input line 17.
 .fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
-Underfull \hbox (badness 10000) in paragraph at lines 123--125
-[]|\TU/lmr/m/n/10.95 Volume of one module of type $\OML/cmm/m/it/10.95 m$\TU/lm
-r/m/n/10.95 ; range
+Underfull \hbox (badness 10000) in paragraph at lines 143--145
+[]|\OT1/cmr/m/n/10.95 Volume of one mod-ule of type $\OML/cmm/m/it/10.95 m$\OT1
+/cmr/m/n/10.95 ; range
  []
 
-d:/My_Python_Projects/Thesis/formulation/main.tex:142: ignored error: Infinite 
-glue shrinkage found in box being split [1
+ignored error: Infinite glue shrinkage found in box being split [1
 
-]
-Underfull \hbox (badness 10000) in paragraph at lines 155--155
-[]|\TU/lmr/m/n/10.95 [plates
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 173--173
-[]|\TU/lmr/m/n/10.95 [welder-
+{C:/Users/Nassrin Sharifi/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}]
+Underfull \hbox (badness 10000) in paragraph at lines 175--175
+[]|\OT1/cmr/m/n/10.95 [plates
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 178--180
-[]|\TU/lmr/m/n/10.95 Truck volume capacity on Path A
+Underfull \hbox (badness 10000) in paragraph at lines 193--193
+[]|\OT1/cmr/m/n/10.95 [welder-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 205--205
-[]|\TU/lmr/m/n/10.95 [crew-
+Underfull \hbox (badness 10000) in paragraph at lines 198--200
+[]|\OT1/cmr/m/n/10.95 Truck vol-ume ca-pac-ity on Path A
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 211--211
-[]|\TU/lmr/m/n/10.95 [EUR
+Underfull \hbox (badness 10000) in paragraph at lines 225--225
+[]|\OT1/cmr/m/n/10.95 [crew-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 211--211
-\TU/lmr/m/n/10.95 (line-
+Underfull \hbox (badness 10000) in paragraph at lines 231--231
+[]|\OT1/cmr/m/n/10.95 [EUR
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 214--214
-[]|\TU/lmr/m/n/10.95 [EUR
+Underfull \hbox (badness 10000) in paragraph at lines 231--231
+\OT1/cmr/m/n/10.95 (line-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 214--214
-\TU/lmr/m/n/10.95 (welder-
+Underfull \hbox (badness 10000) in paragraph at lines 234--234
+[]|\OT1/cmr/m/n/10.95 [EUR
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 217--217
-[]|\TU/lmr/m/n/10.95 [EUR
+Underfull \hbox (badness 10000) in paragraph at lines 234--234
+\OT1/cmr/m/n/10.95 (welder-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 220--220
-[]|\TU/lmr/m/n/10.95 [EUR
+Underfull \hbox (badness 10000) in paragraph at lines 237--237
+[]|\OT1/cmr/m/n/10.95 [EUR
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 220--220
-\TU/lmr/m/n/10.95 (crew-
+Underfull \hbox (badness 10000) in paragraph at lines 240--240
+[]|\OT1/cmr/m/n/10.95 [EUR
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 223--223
-[]|\TU/lmr/m/n/10.95 [EUR
+Underfull \hbox (badness 10000) in paragraph at lines 240--240
+\OT1/cmr/m/n/10.95 (crew-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 254--254
-[]|\TU/lmr/m/n/10.95 [EUR
- []
-
-d:/My_Python_Projects/Thesis/formulation/main.tex:255: ignored error: Infinite 
-glue shrinkage found in box being split [2]
-Underfull \hbox (badness 2103) in paragraph at lines 306--307
-[]|\TU/lmr/m/n/10.95 Warehouse inventory for module
+Underfull \hbox (badness 10000) in paragraph at lines 243--243
+[]|\OT1/cmr/m/n/10.95 [EUR
  []
 
 
-Underfull \hbox (badness 1231) in paragraph at lines 342--347
-\TU/lmr/m/n/10.95 if production / Path A / Path
+Underfull \hbox (badness 10000) in paragraph at lines 274--274
+[]|\OT1/cmr/m/n/10.95 [EUR
+ []
+
+ignored error: Infinite glue shrinkage found in box being split [2]
+Underfull \hbox (badness 2111) in paragraph at lines 326--327
+[]|\OT1/cmr/m/n/10.95 Warehouse in-ven-tory for mod-ule
  []
 
 
-Underfull \hbox (badness 1117) in paragraph at lines 342--347
-\TU/lmr/m/n/10.95 B has been active on or before
+Underfull \hbox (badness 1231) in paragraph at lines 362--367
+\OT1/cmr/m/n/10.95 if pro-duc-tion / Path A / Path
  []
 
 
-Underfull \hbox (badness 1107) in paragraph at lines 342--347
-\TU/lmr/m/n/10.95 day $\OML/cmm/m/it/10.95 t$\TU/lmr/m/n/10.95 ; 0 otherwise. M
-onotonic
+Underfull \hbox (badness 1112) in paragraph at lines 362--367
+\OT1/cmr/m/n/10.95 B has been ac-tive on or be-fore
  []
 
 
-Underfull \hbox (badness 1248) in paragraph at lines 342--347
-\TU/lmr/m/n/10.95 non-decreasing in $\OML/cmm/m/it/10.95 t$ \TU/lmr/m/n/10.95 b
-y construc-
+Underfull \hbox (badness 1107) in paragraph at lines 362--367
+\OT1/cmr/m/n/10.95 day $\OML/cmm/m/it/10.95 t$\OT1/cmr/m/n/10.95 ; 0 oth-er-wis
+e. Mono-tonic
  []
 
-d:/My_Python_Projects/Thesis/formulation/main.tex:375: ignored error: Infinite 
-glue shrinkage found in box being split [3]
-Overfull \hbox (51.248pt too wide) detected at line 414
+
+Underfull \hbox (badness 1242) in paragraph at lines 362--367
+\OT1/cmr/m/n/10.95 non-decreasing in $\OML/cmm/m/it/10.95 t$ \OT1/cmr/m/n/10.95
+ by con-struc-
+ []
+
+ignored error: Infinite glue shrinkage found in box being split [3]
+Overfull \hbox (51.25165pt too wide) detected at line 435
 []
  []
 
-[4] [5] [6] [7]
-Overfull \hbox (22.24086pt too wide) in paragraph at lines 911--917
-[]$\OML/cmm/m/it/10.95 ^^P[];  ^^P[];  ^^P[]$ \TU/lmr/m/n/10.95 (C27d) $ \OMS/c
-msy/m/n/10.95 !$ \TU/lmr/m/n/10.95 derived boolean state flags (e.g. \TU/lmtt/m
-/n/10.95 production_started\TU/lmr/m/n/10.95 , \TU/lmtt/m/n/10.95 path_A_starte
-d\TU/lmr/m/n/10.95 ,
+[4] [5
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.559 \end{equation}
+                    
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.559 \end{equation}
+                    
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.559 \end{equation}
+                    
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.559 \end{equation}
+                    
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.559 \end{equation}
+                    
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.559 \end{equation}
+                    
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.559 \end{equation}
+                    
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.559 \end{equation}
+                    
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.559 \end{equation}
+                    ]
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.562 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.562 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.562 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.562 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.573 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.573 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.573 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.573 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.584 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.584 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.584 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.584 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.594 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.594 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.594 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.594 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.602 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.602 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.602 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.602 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.627 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.627 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.627 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.627 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.638 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.638 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.638 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.638 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.648 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.648 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.648 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.648 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.663 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.663 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.663 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.663 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.674 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.674 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.674 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.674 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.693 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.693 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.693 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.693 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.701 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.701 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.701 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.701 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.710 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.710 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.710 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.710 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.725 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.725 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.725 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.725 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.736 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.736 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.736 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.736 \begin{equation}
+                       [6
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.740 \end{equation}
+                    ]
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.757 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.757 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.757 \begin{equation}
+                      
+pdfTeX warning (ext4): destination with the same identifier (name{equation.1}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.757 \begin{equation}
+                       [7] [8] [9]
+Overfull \hbox (3.58943pt too wide) in paragraph at lines 1109--1125
+[]\OT1/cmr/bx/n/10.95 [ASSUMPTION] \OT1/cmr/m/it/10.95 Alpha-weight de-ac-ti-va
+-tion rule \OT1/cmr/bx/n/10.95 [MOD-10: nar-rowed]\OT1/cmr/m/n/10.95 : prior to
+ MOD-
  []
 
-[8]
-Overfull \hbox (2.35144pt too wide) in paragraph at lines 1004--1020
-[]\TU/lmr/bx/n/10.95 [ASSUMPTION] \TU/lmr/m/it/10.95 Alpha-weight deactivation 
-rule \TU/lmr/bx/n/10.95 [MOD-10: narrowed]\TU/lmr/m/n/10.95 : prior to MOD-
- []
-
-[9] [10] (main.aux)
+[10] [11] [12] [13] (main.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: A3CE833FB57071137E03AD5A8FEBCC29;1381.
+(rerunfilecheck)             Checksum: A3F3EA6497D104223DD31D924CC6AF4E;1636.
  ) 
 Here is how much of TeX's memory you used:
- 9530 strings out of 402987
- 142458 string characters out of 5446454
- 584721 words of memory out of 5000000
- 38146 multiletter control sequences out of 15000+600000
- 635291 words of font info for 79 fonts, out of 8000000 for 9000
- 1348 hyphenation exceptions out of 8191
- 69i,16n,79p,559b,474s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 9659 strings out of 467871
+ 147867 string characters out of 5413500
+ 588599 words of memory out of 5000000
+ 38319 multiletter control sequences out of 15000+600000
+ 636909 words of font info for 74 fonts, out of 8000000 for 9000
+ 1141 hyphenation exceptions out of 8191
+ 69i,16n,79p,520b,591s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ <C:\Users\Nassrin Sharifi\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/d
+pi600\tcrm1095.pk><C:/Users/Nassrin Sharifi/AppData/Local/Programs/MiKTeX/fonts
+/type1/public/amsfonts/cm/cmbx10.pfb><C:/Users/Nassrin Sharifi/AppData/Local/Pr
+ograms/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx12.pfb><C:/Users/Nassrin Shari
+fi/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmex10.pfb><C:/
+Users/Nassrin Sharifi/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts
+/cm/cmmi10.pfb><C:/Users/Nassrin Sharifi/AppData/Local/Programs/MiKTeX/fonts/ty
+pe1/public/amsfonts/cm/cmmi6.pfb><C:/Users/Nassrin Sharifi/AppData/Local/Progra
+ms/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi8.pfb><C:/Users/Nassrin Sharifi/Ap
+pData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/
+Nassrin Sharifi/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cm
+r17.pfb><C:/Users/Nassrin Sharifi/AppData/Local/Programs/MiKTeX/fonts/type1/pub
+lic/amsfonts/cm/cmr8.pfb><C:/Users/Nassrin Sharifi/AppData/Local/Programs/MiKTe
+X/fonts/type1/public/amsfonts/cm/cmsy10.pfb><C:/Users/Nassrin Sharifi/AppData/L
+ocal/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy8.pfb><C:/Users/Nassrin
+ Sharifi/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmti10.pf
+b><C:/Users/Nassrin Sharifi/AppData/Local/Programs/MiKTeX/fonts/type1/public/am
+sfonts/cm/cmtt10.pfb><C:/Users/Nassrin Sharifi/AppData/Local/Programs/MiKTeX/fo
+nts/type1/public/amsfonts/symbols/msbm10.pfb>
+Output written on main.pdf (13 pages, 261747 bytes).
+PDF statistics:
+ 305 PDF objects out of 1000 (max. 8388607)
+ 128 named destinations out of 1000 (max. 500000)
+ 73 words of extra memory for PDF output out of 10000 (max. 10000000)
 
-Output written on main.pdf (10 pages).

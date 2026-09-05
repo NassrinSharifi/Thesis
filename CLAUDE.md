@@ -27,18 +27,22 @@ Phase 2a — Mathematical Model Verification via Pyomo + Exact Solvers
 The mathematical formulation (Phase 1) is complete and available at:
 formulation/main.tex
 
-Before building the full simulation-based optimization, the
+Before scaling to the full-size instance, the
 formulation must be verified using:
 - A synthetic dummy dataset with the same structural shape as
   the real data but small enough for exact solvers to handle
 - Pyomo as the modeling language
-- Exact solvers (CBC or GLPK first)
-- All objectives solved separately as single-objective problems
-  first, then as a weighted-sum to inspect trade-offs.
+- CBC as the exact solver (GLPK removed: materially weaker on this
+  model and not earning its runtime)
+- All objectives solved separately as single-objective problems.
+  No scalarization in this phase — the Pareto front belongs to
+  Phase 2b, via metaheuristics.
 
-Phase 2b (SimPy discrete-event simulation + pymoo metaheuristics
-on real data) begins only after the Pyomo model is verified and
-results are physically meaningful.
+Phase 2b (scaling to the real 216-module structure, using pymoo
+metaheuristics or other solution methods from the MILP literature)
+begins only after the Pyomo model is verified and results are
+physically meaningful. This project is a pure mathematical
+programming study — no simulation layer is planned at any phase.
 
 ## Decisions Locked In
 
@@ -97,22 +101,25 @@ results are physically meaningful.
   parameters, not hardcoded
 
 ## Current To-Do
-- Generate synthetic dummy dataset with same structural shape as
-  real data (small: ~10 module types, ~20-30 group types, T_max ~50 days)
-- Implement full Pyomo model from formulation/main.tex: sets,
-  parameters, decision variables, all constraints, both objectives
-- Solve each objective independently as single-objective first
-- Verify results are physically meaningful (no constraint violations,
-  precedence respected, inventory balances correct)
-- Run weighted-sum multi-objective and inspect trade-off behavior
-- Document any gap found between the LaTeX formulation and the
-  Pyomo implementation
+Phase 2a is complete. All of the following are done and evidenced in
+results/experiment_log.jsonl (47 runs) and report/phase2a_report.tex:
+- Synthetic dummy datasets generated at nine sizes (M2 to M14)
+- Full Pyomo model implemented from formulation/main.tex and verified
+  by 26 independent constraint checks (src/verification.py)
+- Each objective solved independently; results physically meaningful
+- Formulation strengthened (MOD-11) and measured against the baseline
+- Scaling study established the exactness frontier and the case for
+  metaheuristics
+
+Next: begin Phase 2b — scaling to the real 216-module structure with
+pymoo metaheuristics, including Pareto-front approximation.
 
 ## Do Not Do
 - Do not use real project data yet — dummy data only in this phase
-- Do not build SimPy simulation yet — that is Phase 2b
+- Do not build any simulation layer — this is a pure MILP study.
+  No DES, no SimPy, at any phase
 - Do not use pymoo or any metaheuristic in this phase — exact
-  solvers only (CBC, GLPK)
+  solver only (CBC). Metaheuristics belong to Phase 2b
 - Do not model glass panels
 - Do not hardcode L_A, L_B, working-day length, T_max, or objective
   weights — all must remain parameters
@@ -130,5 +137,22 @@ results are physically meaningful.
 all blocking clarifying questions. Finalized data structure. LaTeX
 model saved to formulation/main.tex.
 2026-06-29: Starting Phase 2a. Pyomo + exact solver verification on
-dummy data before proceeding to full simulation and metaheuristics.
+dummy data before scaling to the full-size instance.
 Added pyomo skill to project.
+2026-08-17: Scope narrowed to pure mathematical programming. All
+simulation/DES/SimPy material removed from the project (simpy skill,
+write-simulation command, main.tex simulation-consistency subsection
+and its DES-dependent novelty claim, simulation clauses in the rules).
+Phase 2b redefined as scaling to the real 216-module structure with
+pymoo or other MILP solution methods. pymoo retained.
+2026-08-23: Phase 2a closed. Budget-sensitivity runs (600 s vs 1200 s)
+and a precedence-depth test completed; 47 runs logged. Key result: on
+the 8-module instance the tightened model's LP bound equals the
+analytic bound exactly, yet optimality cannot be proven, and doubling
+the budget changes the outcome by nothing — the case for metaheuristics.
+All Pareto/scalarization material (weighted sum and AUGMECON) removed
+from code, results, formulation and documentation: src/epsilon_constraint.py
+deleted, GridshellMILP.weighted_sum_solve and run_logger.plot_pareto_front
+removed, 26 log records stripped (backup in scratchpad), main.tex
+"Bi-Objective Solution Method" section removed. Front approximation is
+now a Phase 2b task only.

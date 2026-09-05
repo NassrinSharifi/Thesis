@@ -4,8 +4,9 @@
 This file governs all mathematical modeling and formulation outputs only.
 It activates whenever the user requests model formulation, model revision,
 constraint derivation, objective function design, or notation definition.
-It does not govern simulation implementation or solver code — those are
-handled by 04-simulation.md and 03-optimization.md respectively.
+It does not govern Python implementation or project layout — those are
+handled by 04-python-standards.md and 03-project-and-structure.md
+respectively.
 
 ---
 
@@ -20,7 +21,6 @@ equation. Minimum required before starting:
 - Confirm variable types (continuous, integer, binary)
 - Confirm which parameters are deterministic vs stochastic
 - Confirm physical constraints that are non-negotiable
-- Confirm what the simulation will track (see Simulation Consistency below)
 
 **Step 2 — Define in strict order**
   1. Sets and Indices
@@ -87,23 +87,24 @@ Never leave the unit column empty.
 
 ---
 
-## Simulation Consistency — Critical
+## Solver Implementability — Critical
 
-The formulation must be directly implementable in the simulation model.
+The formulation must be directly implementable as a MILP in Pyomo.
 Apply these rules at every formulation step:
 
-- Every decision variable must correspond to a quantity that the
-  simulation can observe, record, or control
-- Every parameter must be definable as a concrete simulation input
-- Every constraint must be enforceable within a discrete-event 
-  simulation environment — if a constraint cannot be enforced in DES,
-  flag it explicitly:
-  ⚠️ SIMULATION GAP: This constraint may require approximation in DES.
+- Every constraint must be linear in the decision variables. If a
+  relationship is inherently nonlinear, state the linearization
+  explicitly (big-M, indicator, piecewise) and its cost to the LP
+  relaxation
+- Every decision variable must have a fully specified domain, with
+  finite bounds wherever the solver needs them
+- Every parameter must be computable from the input data — never
+  hardcoded, never dataset-specific
 - When introducing a new variable or constraint, explicitly state:
-  "In simulation: [how this element maps to a SimPy resource / process
-  / event / state variable]"
-- If a modeling choice creates a mismatch between the mathematical
-  model and what DES can represent, stop and raise it before proceeding
+  "In Pyomo: [Var / Constraint / Set component, and its index set]"
+- If a constraint is difficult to express in Pyomo, flag it explicitly:
+  ⚠️ IMPLEMENTATION GAP: This constraint may require reformulation.
+  Never silently skip a constraint from main.tex
 
 ---
 
@@ -121,7 +122,7 @@ Run this internally before every output. Report any failed item explicitly.
 - [ ] No redundant constraints
 - [ ] No constraint that is always satisfied trivially
 - [ ] Model is bounded (objectives cannot go to infinity unconstrained)
-- [ ] Simulation consistency verified for all elements
+- [ ] Solver implementability verified for all elements
 
 ---
 

@@ -43,6 +43,15 @@ import pandas as pd
 
 
 # ---------------------------------------------------------------------------
+# Schema constants
+# ---------------------------------------------------------------------------
+
+EDGES = ["A", "B", "C", "D"]
+"""Edge letters of the module schema; one plate per edge. The number of
+plates per module is len(EDGES) everywhere — never a literal 4."""
+
+
+# ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
@@ -95,19 +104,21 @@ def generate_dummy_dataset(out_path: str | Path, seed: int = 42) -> Path:
     #    => D_p = 2 * degree = [8,8,8,8,4,4,4,4]
     #    Each module uses exactly 4 distinct groups (one per edge).
     # ------------------------------------------------------------------
-    n_mod = len(module_ids)   # 6
-    n_grp = len(group_ids)    # 8
+    n_mod   = len(module_ids)   # 6
+    n_grp   = len(group_ids)    # 8
+    n_edges = len(EDGES)
 
-    # Target per-half degrees (sum must equal n_mod * 4 = 24)
+    # Target per-half degrees (sum must equal n_mod * n_edges = 24)
     half_degrees = [4, 4, 4, 4, 2, 2, 2, 2]
-    assert sum(half_degrees) == n_mod * 4, "Degree sum mismatch"
+    assert sum(half_degrees) == n_mod * n_edges, "Degree sum mismatch"
 
-    a_mp = _build_incidence(n_mod, n_grp, half_degrees, rng)
+    a_mp = _build_incidence(n_mod, n_grp, half_degrees, rng, n_edges)
 
     # ------------------------------------------------------------------
     # 3. Validate incidence
     # ------------------------------------------------------------------
-    _validate_incidence(a_mp, module_ids, group_ids, n_m, half_degrees)
+    _validate_incidence(a_mp, module_ids, group_ids, n_m, half_degrees,
+                        n_edges)
 
     # ------------------------------------------------------------------
     # 4. Assign plate areas per group
@@ -137,21 +148,20 @@ def generate_dummy_dataset(out_path: str | Path, seed: int = 42) -> Path:
     #    Plate index format: <edge_letter>-<module_index>
     #    Edge letter assignment: edges A/B/C/D ↔ first 4 groups for that module.
     # ------------------------------------------------------------------
-    edges = ["A", "B", "C", "D"]
     plates_rows = []
     # Map group_id → assigned plate instances (for validation)
     group_plate_count: dict[str, int] = {g: 0 for g in group_ids}
 
-    # Module → ordered list of 4 group ids (the rows where a_mp=1)
+    # Module → ordered list of group ids (the rows where a_mp=1)
     module_to_groups: dict[str, list[str]] = {}
     for mi, mod in enumerate(module_ids):
         grps = [group_ids[pi] for pi in range(n_grp) if a_mp[mi, pi] == 1]
-        assert len(grps) == 4
+        assert len(grps) == n_edges
         module_to_groups[mod] = grps
 
     for mi, mod in enumerate(module_ids):
         grps = module_to_groups[mod]
-        for ei, (edge, grp) in enumerate(zip(edges, grps)):
+        for ei, (edge, grp) in enumerate(zip(EDGES, grps)):
             plate_idx = f"{edge}-{mi}"
             area_mm2  = base_areas_mm2[grp]
             plates_rows.append({
@@ -168,19 +178,19 @@ def generate_dummy_dataset(out_path: str | Path, seed: int = 42) -> Path:
     # ------------------------------------------------------------------
     mods_rows = []
     for mi, mod in enumerate(module_ids):
-        grps = module_to_groups[mod]
-        mods_rows.append({
+        row = {
             "Type": mod,
             "Total number in structure": n_m,
             "installation order index": install_level[mod],
-            "edge A": f"A-{mi}",
-            "edge B": f"B-{mi}",
-            "edge C": f"C-{mi}",
-            "edge D": f"D-{mi}",
+        }
+        for edge in EDGES:
+            row[f"edge {edge}"] = f"{edge}-{mi}"
+        row.update({
             "module volume (mm3)": mod_volumes_mm3[mod],
             "glass panel type": f"G-{mi}",      # out of scope; kept for schema
             "glass panel area (mm2)": 1_000_000, # dummy value; unused
         })
+        mods_rows.append(row)
     df_mods = pd.DataFrame(mods_rows)
 
     # ------------------------------------------------------------------
@@ -214,17 +224,18 @@ def _build_incidence(
     n_grp: int,
     half_degrees: list[int],
     rng: np.random.Generator,
+    n_edges: int,
 ) -> np.ndarray:
     """
     Build a binary (n_mod × n_grp) incidence matrix where:
-      - Each row sums to 4 (each module uses exactly 4 groups).
+      - Each row sums to n_edges (each module uses exactly one group
+        per edge).
       - Each column i sums to half_degrees[i].
-      - All 4 groups per module are distinct (trivially true for binary rows
-        with row-sum 4 drawn from distinct columns).
+      - All n_edges groups per module are distinct.
 
     Uses a degree-sequence graph construction (configuration model analog):
-    expand groups into a pool of slots, shuffle, and assign 4 slots per module.
-    Falls back to rejection resampling if needed.
+    expand groups into a pool of slots, shuffle, and assign n_edges slots
+    per module. Falls back to rejection resampling if needed.
 
     Parameters
     ----------
@@ -236,6 +247,8 @@ def _build_incidence(
         Target per-half-slice degree for each group (length n_grp).
     rng : np.random.Generator
         Seeded RNG.
+    n_edges : int
+        Plates per module (= len(EDGES) from the schema).
 
     Returns
     -------
@@ -252,10 +265,10 @@ def _build_incidence(
         a = np.zeros((n_mod, n_grp), dtype=int)
         valid = True
         for mod_i in range(n_mod):
-            slot_start = mod_i * 4
-            slot_end   = slot_start + 4
+            slot_start = mod_i * n_edges
+            slot_end   = slot_start + n_edges
             chosen = pool[slot_start:slot_end]
-            if len(set(chosen)) < 4:
+            if len(set(chosen)) < n_edges:
                 # Duplicate group in this module — retry
                 valid = False
                 break
@@ -277,6 +290,7 @@ def _validate_incidence(
     group_ids: list[str],
     n_m: int,
     half_degrees: list[int],
+    n_edges: int,
 ) -> None:
     """
     Assert all structural invariants on the incidence matrix a_mp.
@@ -290,32 +304,41 @@ def _validate_incidence(
     group_ids : list of str
         Plate group labels.
     n_m : int
-        Total instances per module type (N_m = 2).
+        Total instances per module type (= number of slices).
     half_degrees : list of int
         Expected per-half column sums.
+    n_edges : int
+        Plates per module (= len(EDGES) from the schema).
     """
     n_mod, n_grp = a_mp.shape
 
-    # V1: row sums == 4
+    # V1: row sums == n_edges
     row_sums = a_mp.sum(axis=1)
     for i, s in enumerate(row_sums):
-        assert s == 4, f"V1 FAIL: module {module_ids[i]} has row-sum={s}, expected 4"
+        assert s == n_edges, (
+            f"V1 FAIL: module {module_ids[i]} has row-sum={s}, "
+            f"expected {n_edges}"
+        )
 
     # V2: per-module group distinctness (guaranteed by binary matrix with
-    #     row-sum 4, but verify anyway)
+    #     row-sum n_edges, but verify anyway)
     for i in range(n_mod):
         grp_cols = [j for j in range(n_grp) if a_mp[i, j] == 1]
-        assert len(set(grp_cols)) == 4, \
+        assert len(set(grp_cols)) == n_edges, \
             f"V2 FAIL: module {module_ids[i]} has duplicate groups {grp_cols}"
 
-    # V3 & V4: column sums == half_degrees[p]; D_p = n_m * half_degrees[p]
+    # V3 & V4: column sums == half_degrees[p]; D_p = n_m * half_degrees[p].
+    # The admissible D_p values are derived (positive multiple of n_m),
+    # never a hardcoded set.
     col_sums = a_mp.sum(axis=0)
     for p, (s, hd) in enumerate(zip(col_sums, half_degrees)):
         assert s == hd, \
             f"V3/V4 FAIL: group {group_ids[p]} has half-degree={s}, expected {hd}"
         d_p = n_m * hd
-        assert d_p in (4, 8), \
-            f"V3 FAIL: group {group_ids[p]} D_p={d_p} not in {{4,8}}"
+        assert d_p > 0 and d_p % n_m == 0, (
+            f"V3 FAIL: group {group_ids[p]} D_p={d_p} is not a positive "
+            f"multiple of N_m={n_m}"
+        )
 
 
 def _validate_dataframes(
@@ -332,7 +355,7 @@ def _validate_dataframes(
 
     Checks plate area positivity, module volume positivity, and the closed-
     system equation:
-        2 * (per-half plate count for group p) == D_p == sum_m a_mp * N_m
+        n_m * (per-slice plate count for group p) == D_p == sum_m a_mp * N_m
 
     Parameters
     ----------
@@ -345,9 +368,9 @@ def _validate_dataframes(
     module_ids, group_ids : list of str
         Set labels.
     n_m : int
-        N_m = 2.
+        Instances per module type (= number of slices).
     half_degrees : list of int
-        Per-half-slice group degrees.
+        Per-slice group degrees.
     """
     # V5a: all plate areas positive
     assert (df_plates["total area (mm2)"] > 0).all(), \
@@ -357,14 +380,184 @@ def _validate_dataframes(
     assert (df_mods["module volume (mm3)"] > 0).all(), \
         "V5 FAIL: non-positive module volume found"
 
-    # Closed-system check
+    # Closed-system check (the plates sheet lists one slice; the full
+    # structure has n_m slices)
     for pi, grp in enumerate(group_ids):
         count_in_plates = (
             df_plates["identical plate type index (group by area)"] == grp
         ).sum()
         d_p_formula = int(a_mp[:, pi].sum()) * n_m
-        d_p_plates  = 2 * count_in_plates   # two halves in full structure
+        d_p_plates  = n_m * count_in_plates
         assert d_p_formula == d_p_plates, (
             f"V4 FAIL: group {grp}: "
             f"formula D_p={d_p_formula}, plate-count D_p={d_p_plates}"
         )
+
+
+# ---------------------------------------------------------------------------
+# Parametric generator for the scaling study
+# ---------------------------------------------------------------------------
+
+def generate_scaled_dummy_dataset(
+    out_path: str | Path,
+    n_modules: int,
+    n_groups: int,
+    n_levels: int,
+    n_m: int = 2,
+    seed: int = 42,
+    area_range_mm2: tuple[float, float] = (100_000.0, 900_000.0),
+    volume_range_mm3: tuple[float, float] = (1.8e8, 6.5e8),
+) -> Path:
+    """
+    Generate a synthetic dataset of arbitrary dimension for the
+    exact-solver scaling study.
+
+    Produces the exact same two-sheet schema as
+    generate_dummy_dataset() / data/Structure-Data-v1.xlsx, so
+    src.data_loader.load_structure_data() reads it unchanged. All set
+    cardinalities are function arguments — nothing about the output
+    shape is hardcoded.
+
+    Feasibility requirements (checked, with informative errors):
+      - n_groups >= len(EDGES): each module needs len(EDGES) distinct
+        groups.
+      - n_groups <= n_modules * len(EDGES): every group must be used at
+        least once (D_p > 0).
+      - 1 <= n_levels <= n_modules: every level must hold at least one
+        module.
+
+    Parameters
+    ----------
+    out_path : str or Path
+        Destination .xlsx path.
+    n_modules : int
+        Number of module types |M|.
+    n_groups : int
+        Number of plate group types |P|.
+    n_levels : int
+        Number of installation levels |L|.
+    n_m : int, optional
+        Instances per module type = number of slices |K| (default 2,
+        i.e. half-slices; any value >= 1 is supported).
+    seed : int, optional
+        RNG seed for reproducible incidence construction (default 42).
+    area_range_mm2 : tuple of float, optional
+        (min, max) plate area; groups are spread across this range.
+    volume_range_mm3 : tuple of float, optional
+        (min, max) module volume; modules are spread across this range,
+        increasing with installation level.
+
+    Returns
+    -------
+    Path
+        Absolute path to the written file.
+    """
+    rng = np.random.default_rng(seed)
+    out_path = Path(out_path).resolve()
+    n_edges  = len(EDGES)
+
+    # ---- Argument feasibility ----------------------------------------
+    if n_modules < 1 or n_groups < 1 or n_levels < 1 or n_m < 1:
+        raise ValueError("n_modules, n_groups, n_levels, n_m must be >= 1")
+    if n_groups < n_edges:
+        raise ValueError(
+            f"n_groups={n_groups} < {n_edges}: each module needs "
+            f"{n_edges} distinct plate groups"
+        )
+    if n_groups > n_modules * n_edges:
+        raise ValueError(
+            f"n_groups={n_groups} > n_modules*{n_edges}="
+            f"{n_modules * n_edges}: some groups would be unused (D_p=0)"
+        )
+    if n_levels > n_modules:
+        raise ValueError(
+            f"n_levels={n_levels} > n_modules={n_modules}: "
+            "every level needs at least one module"
+        )
+
+    # ---- Sets --------------------------------------------------------
+    module_ids = [f"M{i}" for i in range(n_modules)]
+    group_ids  = [f"P-{i}" for i in range(n_groups)]
+
+    # Balanced contiguous level assignment (level of module i)
+    install_level = {
+        f"M{i}": (i * n_levels) // n_modules for i in range(n_modules)
+    }
+
+    # ---- Degree sequence: distribute n_modules*n_edges slots evenly --
+    total_slots  = n_modules * n_edges
+    base, rem    = divmod(total_slots, n_groups)
+    half_degrees = [base + 1] * rem + [base] * (n_groups - rem)
+    if max(half_degrees) > n_modules:
+        raise ValueError(
+            f"Degree sequence infeasible: max per-slice degree "
+            f"{max(half_degrees)} exceeds n_modules={n_modules} "
+            "(a group can appear at most once per module). "
+            "Increase n_groups or n_modules."
+        )
+
+    a_mp = _build_incidence(n_modules, n_groups, half_degrees, rng, n_edges)
+    _validate_incidence(a_mp, module_ids, group_ids, n_m, half_degrees,
+                        n_edges)
+
+    # ---- Areas and volumes spread across the given ranges ------------
+    area_values = np.linspace(area_range_mm2[1], area_range_mm2[0], n_groups)
+    base_areas_mm2 = {
+        grp: float(area_values[gi]) for gi, grp in enumerate(group_ids)
+    }
+    vol_values = np.linspace(volume_range_mm3[0], volume_range_mm3[1],
+                             n_modules)
+    mod_volumes_mm3 = {
+        mod: float(vol_values[mi]) for mi, mod in enumerate(module_ids)
+    }
+
+    # ---- Steel Plates sheet ------------------------------------------
+    module_to_groups: dict[str, list[str]] = {}
+    for mi, mod in enumerate(module_ids):
+        grps = [group_ids[pi] for pi in range(n_groups) if a_mp[mi, pi] == 1]
+        assert len(grps) == n_edges
+        module_to_groups[mod] = grps
+
+    plates_rows = []
+    for mi, mod in enumerate(module_ids):
+        for edge, grp in zip(EDGES, module_to_groups[mod]):
+            plates_rows.append({
+                "Plate index": f"{edge}-{mi}",
+                "total area (mm2)": base_areas_mm2[grp],
+                "identical plate type index (group by area)": grp,
+            })
+    df_plates = pd.DataFrame(plates_rows)
+
+    # ---- Modules sheet -----------------------------------------------
+    mods_rows = []
+    for mi, mod in enumerate(module_ids):
+        row = {
+            "Type": mod,
+            "Total number in structure": n_m,
+            "installation order index": install_level[mod],
+        }
+        for edge in EDGES:
+            row[f"edge {edge}"] = f"{edge}-{mi}"
+        row.update({
+            "module volume (mm3)": mod_volumes_mm3[mod],
+            "glass panel type": f"G-{mi}",       # out of scope; schema only
+            "glass panel area (mm2)": 1_000_000, # dummy value; unused
+        })
+        mods_rows.append(row)
+    df_mods = pd.DataFrame(mods_rows)
+
+    # ---- Validate and write ------------------------------------------
+    _validate_dataframes(df_plates, df_mods, a_mp, module_ids, group_ids,
+                         n_m, half_degrees)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with pd.ExcelWriter(out_path, engine="openpyxl") as writer:
+        df_plates.to_excel(writer, sheet_name="Steel Plates", index=False)
+        df_mods.to_excel(writer, sheet_name="Modules (for a half)", index=False)
+
+    print(f"[dummy_data] Written (scaled): {out_path}")
+    print(f"  |M|={n_modules}  |P|={n_groups}  |L|={n_levels}  "
+          f"N_m={n_m}  plates/slice={len(df_plates)}")
+    print("  All structural invariants: PASS")
+
+    return out_path

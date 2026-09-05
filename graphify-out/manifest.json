@@ -1,222 +1,337 @@
 {
-  "D:\\My_Python_Projects\\Thesis\\.claude\\settings.json": {
+  ".claude/settings.json": {
     "mtime": 1781264106.8609693,
     "ast_hash": "7bf81dca0376bde3a32244b82bc7cbc0",
     "semantic_hash": "7bf81dca0376bde3a32244b82bc7cbc0"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\scripts\\custom_problem_example.py": {
+  ".claude/skills/pymoo/scripts/custom_problem_example.py": {
     "mtime": 1781253470.4057732,
     "ast_hash": "e0dbc6ba373f466ba073186d3536937a",
     "semantic_hash": "e0dbc6ba373f466ba073186d3536937a"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\scripts\\decision_making_example.py": {
+  ".claude/skills/pymoo/scripts/decision_making_example.py": {
     "mtime": 1781253470.4067736,
     "ast_hash": "2f536ec5f722a5348efbec73e694c84a",
     "semantic_hash": "2f536ec5f722a5348efbec73e694c84a"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\scripts\\many_objective_example.py": {
+  ".claude/skills/pymoo/scripts/many_objective_example.py": {
     "mtime": 1781253470.4089108,
     "ast_hash": "3417c7bb0ef3a8025d24172c26009786",
     "semantic_hash": "3417c7bb0ef3a8025d24172c26009786"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\scripts\\multi_objective_example.py": {
+  ".claude/skills/pymoo/scripts/multi_objective_example.py": {
     "mtime": 1781253470.4099143,
     "ast_hash": "265b0e27eaba8e7a2491e6abecafde38",
     "semantic_hash": "265b0e27eaba8e7a2491e6abecafde38"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\scripts\\single_objective_example.py": {
+  ".claude/skills/pymoo/scripts/single_objective_example.py": {
     "mtime": 1781253470.4109101,
     "ast_hash": "65909bc1306a8b4c809ff9266080a34a",
     "semantic_hash": "65909bc1306a8b4c809ff9266080a34a"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\simpy\\scripts\\basic_simulation_template.py": {
-    "mtime": 1781254454.3922622,
-    "ast_hash": "41e70b0007890c05ce39e64a5da85f0e",
-    "semantic_hash": "41e70b0007890c05ce39e64a5da85f0e"
-  },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\simpy\\scripts\\resource_monitor.py": {
-    "mtime": 1781254454.3952723,
-    "ast_hash": "0dea3ca26aed1fac89b8ef19c058ccb5",
-    "semantic_hash": "0dea3ca26aed1fac89b8ef19c058ccb5"
-  },
-  "D:\\My_Python_Projects\\Thesis\\.vscode\\settings.json": {
+  ".vscode/settings.json": {
     "mtime": 1781294970.7358873,
     "ast_hash": "4187c9ec9a7b623c0ac5d1ca338cb852",
     "semantic_hash": "4187c9ec9a7b623c0ac5d1ca338cb852"
   },
-  "D:\\My_Python_Projects\\Thesis\\skills-lock.json": {
-    "mtime": 1781254501.6147065,
-    "ast_hash": "7f1dbe9a3b40e06aa856a851d60ef5dd",
-    "semantic_hash": "7f1dbe9a3b40e06aa856a851d60ef5dd"
+  "skills-lock.json": {
+    "mtime": 1786953676.5418096,
+    "ast_hash": "162c0e59191f9360b5ceca09f218245c",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\CLAUDE.md": {
-    "mtime": 1781295804.362208,
-    "ast_hash": "30167b6ce39116865553a611c4d6daa5",
-    "semantic_hash": "30167b6ce39116865553a611c4d6daa5"
+  ".claude/CLAUDE.md": {
+    "mtime": 1782728575.5944066,
+    "ast_hash": "c33b7bfdccc12288e4b040a73e65643e",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\commands\\compare-methods.md": {
+  ".claude/commands/compare-methods.md": {
     "mtime": 1781249983.5096207,
     "ast_hash": "d1b3a17fe6a2572817331d5a129eeef4",
     "semantic_hash": "d1b3a17fe6a2572817331d5a129eeef4"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\commands\\formulate-model.md": {
+  ".claude/commands/formulate-model.md": {
     "mtime": 1781273107.6798584,
     "ast_hash": "8fe00e03e79abbd36b2a951e3b4808dc",
     "semantic_hash": "8fe00e03e79abbd36b2a951e3b4808dc"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\commands\\optimize.md": {
-    "mtime": 1781249946.2272885,
-    "ast_hash": "ab612ff15e788808f94e4eb06b798bbc",
-    "semantic_hash": "ab612ff15e788808f94e4eb06b798bbc"
+  ".claude/commands/optimize.md": {
+    "mtime": 1786953679.7218654,
+    "ast_hash": "816545613fea5f31c49744ec8226cab6",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\commands\\write-simulation.md": {
-    "mtime": 1781249916.8880236,
-    "ast_hash": "9b170146600e399f47d009d8be45273e",
-    "semantic_hash": "9b170146600e399f47d009d8be45273e"
+  ".claude/rules/01-indentity.md": {
+    "mtime": 1786953813.0122397,
+    "ast_hash": "0244d231316af0cb4313997cefaaa206",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\rules\\01-indentity.md": {
-    "mtime": 1781289745.5876577,
-    "ast_hash": "010457f5b92bcfe89fa2975afb5e090b",
-    "semantic_hash": "010457f5b92bcfe89fa2975afb5e090b"
+  ".claude/rules/02-formulation.md": {
+    "mtime": 1786953853.8928914,
+    "ast_hash": "a5da3f849b89390a2f346d9b13ce63bc",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\rules\\02-formulation.md": {
-    "mtime": 1781292609.9634335,
-    "ast_hash": "efee6949512e118bb5d694016bf51480",
-    "semantic_hash": "efee6949512e118bb5d694016bf51480"
+  ".claude/rules/03-project-and-structure.md": {
+    "mtime": 1786953894.5568447,
+    "ast_hash": "07f41579fd19b70f05c5b7704e40b828",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\rules\\03-project-and-structure.md": {
-    "mtime": 1781294610.5415144,
-    "ast_hash": "e94c7aa477f58b4d41c963dd39fca18b",
-    "semantic_hash": "e94c7aa477f58b4d41c963dd39fca18b"
+  ".claude/rules/04-python-standards.md": {
+    "mtime": 1786953891.8841984,
+    "ast_hash": "90cb7ace9dc8bb2fb1ae0427bdcd759e",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\rules\\04-python-standards.md": {
-    "mtime": 1781295362.5970826,
-    "ast_hash": "5581ea046667ad2414100ccd820ce1cd",
-    "semantic_hash": "5581ea046667ad2414100ccd820ce1cd"
-  },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\rules\\05-latex-standards.md": {
+  ".claude/rules/05-latex-standards.md": {
     "mtime": 1781292609.9634335,
     "ast_hash": "14d44d283d60a9d805edaba68d3dc382",
     "semantic_hash": "14d44d283d60a9d805edaba68d3dc382"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\graphify\\SKILL.md": {
+  ".claude/skills/graphify/SKILL.md": {
     "mtime": 1781978476.2597482,
     "ast_hash": "5dac160f0899df22e7d857146a1d6d6b",
     "semantic_hash": "5dac160f0899df22e7d857146a1d6d6b"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\graphify\\references\\add-watch.md": {
+  ".claude/skills/graphify/references/add-watch.md": {
     "mtime": 1781264079.7713282,
     "ast_hash": "0df0589623217ca38a12bdcabfb42f4c",
     "semantic_hash": "0df0589623217ca38a12bdcabfb42f4c"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\graphify\\references\\exports.md": {
+  ".claude/skills/graphify/references/exports.md": {
     "mtime": 1781264079.7713282,
     "ast_hash": "7fb1a81aca17a462db70684a324fcfb0",
     "semantic_hash": "7fb1a81aca17a462db70684a324fcfb0"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\graphify\\references\\extraction-spec.md": {
+  ".claude/skills/graphify/references/extraction-spec.md": {
     "mtime": 1781264079.7713282,
     "ast_hash": "24808b03abfeaf5f6435bb69c0125b2c",
     "semantic_hash": "24808b03abfeaf5f6435bb69c0125b2c"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\graphify\\references\\github-and-merge.md": {
+  ".claude/skills/graphify/references/github-and-merge.md": {
     "mtime": 1781264079.7713282,
     "ast_hash": "cde13df085e4c492aeb7ba298a996d0d",
     "semantic_hash": "cde13df085e4c492aeb7ba298a996d0d"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\graphify\\references\\hooks.md": {
+  ".claude/skills/graphify/references/hooks.md": {
     "mtime": 1781264079.7713282,
     "ast_hash": "3f545db6ce646650bb9de588f5512a27",
     "semantic_hash": "3f545db6ce646650bb9de588f5512a27"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\graphify\\references\\query.md": {
+  ".claude/skills/graphify/references/query.md": {
     "mtime": 1781264079.7713282,
     "ast_hash": "c2a8e798674a81b02aa9975f43023819",
     "semantic_hash": "c2a8e798674a81b02aa9975f43023819"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\graphify\\references\\transcribe.md": {
+  ".claude/skills/graphify/references/transcribe.md": {
     "mtime": 1781264079.7713282,
     "ast_hash": "70f6aa30d6211f3a2c7e9fc45479f50c",
     "semantic_hash": "70f6aa30d6211f3a2c7e9fc45479f50c"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\graphify\\references\\update.md": {
+  ".claude/skills/graphify/references/update.md": {
     "mtime": 1781264079.7713282,
     "ast_hash": "0dad167a95bdb389f02fecffb60b1bc8",
     "semantic_hash": "0dad167a95bdb389f02fecffb60b1bc8"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\SKILL.md": {
+  ".claude/skills/pymoo/SKILL.md": {
     "mtime": 1781253470.39784,
     "ast_hash": "b7afbb2588e95ed33bef574757479666",
     "semantic_hash": "b7afbb2588e95ed33bef574757479666"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\references\\algorithms.md": {
+  ".claude/skills/pymoo/references/algorithms.md": {
     "mtime": 1781253470.3988447,
     "ast_hash": "faa052afead5c34d4fa555cb2d357399",
     "semantic_hash": "faa052afead5c34d4fa555cb2d357399"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\references\\constraints_mcdm.md": {
+  ".claude/skills/pymoo/references/constraints_mcdm.md": {
     "mtime": 1781253470.3998437,
     "ast_hash": "161950f07c18efbf5cdcc4c010051ef0",
     "semantic_hash": "161950f07c18efbf5cdcc4c010051ef0"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\references\\operators.md": {
+  ".claude/skills/pymoo/references/operators.md": {
     "mtime": 1781253470.4008446,
     "ast_hash": "407222092f7bacba48fd564f77176957",
     "semantic_hash": "407222092f7bacba48fd564f77176957"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\references\\parallelization.md": {
+  ".claude/skills/pymoo/references/parallelization.md": {
     "mtime": 1781253470.4023573,
     "ast_hash": "de3c017e8006abf28ba8ad1cb694141e",
     "semantic_hash": "de3c017e8006abf28ba8ad1cb694141e"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\references\\problems.md": {
+  ".claude/skills/pymoo/references/problems.md": {
     "mtime": 1781253470.4033694,
     "ast_hash": "eef7082e98adf83672dad8e7b70bf236",
     "semantic_hash": "eef7082e98adf83672dad8e7b70bf236"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\pymoo\\references\\visualization.md": {
+  ".claude/skills/pymoo/references/visualization.md": {
     "mtime": 1781253470.404368,
     "ast_hash": "fe511f11c878e5658e3ffd9f77378cb8",
     "semantic_hash": "fe511f11c878e5658e3ffd9f77378cb8"
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\simpy\\SKILL.md": {
-    "mtime": 1781254454.3862033,
-    "ast_hash": "b0b8a627054bd21eadb6eb2cb61abd14",
-    "semantic_hash": "b0b8a627054bd21eadb6eb2cb61abd14"
+  "CLAUDE.md": {
+    "mtime": 1786953775.3910387,
+    "ast_hash": "6a197078487f458c5478ca6b84140e07",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\simpy\\references\\events.md": {
-    "mtime": 1781254454.3872564,
-    "ast_hash": "d55f844ce2162536ea8e866372bdb282",
-    "semantic_hash": "d55f844ce2162536ea8e866372bdb282"
+  "formulation/main.pdf": {
+    "mtime": 1785490405.8406,
+    "ast_hash": "e979a91feac8371b3d953efd1fe21942",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\simpy\\references\\monitoring.md": {
-    "mtime": 1781254454.3872564,
-    "ast_hash": "e978a66599c1062a541a556ab9aa1943",
-    "semantic_hash": "e978a66599c1062a541a556ab9aa1943"
+  ".claude/settings.local.json": {
+    "mtime": 1786905700.3269007,
+    "ast_hash": "ace8827200758020fc9ae82d936342e3",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\simpy\\references\\process-interaction.md": {
-    "mtime": 1781254454.3872564,
-    "ast_hash": "210a1aad21347fa43e9cbe3adebc0d87",
-    "semantic_hash": "210a1aad21347fa43e9cbe3adebc0d87"
+  "src/__init__.py": {
+    "mtime": 1782746489.6954336,
+    "ast_hash": "2b6146fed29e9bded4bc43b4f6302a26",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\simpy\\references\\real-time.md": {
-    "mtime": 1781254454.3872564,
-    "ast_hash": "44720095f076b13e41c9d591a3ae4b41",
-    "semantic_hash": "44720095f076b13e41c9d591a3ae4b41"
+  "src/data_loader.py": {
+    "mtime": 1784410717.7033277,
+    "ast_hash": "4e8ecfcdfd3eebf3a23c28b466dffb74",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\.claude\\skills\\simpy\\references\\resources.md": {
-    "mtime": 1781254454.3872564,
-    "ast_hash": "5567b4f93dea34fbf4218f5966b80fd7",
-    "semantic_hash": "5567b4f93dea34fbf4218f5966b80fd7"
+  "src/dummy_data.py": {
+    "mtime": 1784410857.2117064,
+    "ast_hash": "de2d06683bddcc6f90e0e4fdea1f4a5a",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\CLAUDE.md": {
-    "mtime": 1781977291.8258352,
-    "ast_hash": "d98253fa0a2a095567a8f667830d43c4",
-    "semantic_hash": "d98253fa0a2a095567a8f667830d43c4"
+  "src/gridshell_model.py": {
+    "mtime": 1785500713.2385383,
+    "ast_hash": "8b3144652da7db8d0ba2ac616ab2b560",
+    "semantic_hash": ""
   },
-  "D:\\My_Python_Projects\\Thesis\\formulation\\main.pdf": {
-    "mtime": 1781974829.3055737,
-    "ast_hash": "7cf4f27a77a5b89636fb892880255d2a",
-    "semantic_hash": "7cf4f27a77a5b89636fb892880255d2a"
+  "src/model_config.py": {
+    "mtime": 1785500719.412714,
+    "ast_hash": "5c061108f76e266f4e4b2d46029bd165",
+    "semantic_hash": ""
+  },
+  "src/run_logger.py": {
+    "mtime": 1785500753.7414947,
+    "ast_hash": "f9585cc63b5819d728a9d2a51e057ffd",
+    "semantic_hash": ""
+  },
+  "src/verification.py": {
+    "mtime": 1785478923.1235077,
+    "ast_hash": "2a1c78600212703e4c2afce66dc9300f",
+    "semantic_hash": ""
+  },
+  ".claude/RTK.md": {
+    "mtime": 1782573855.1103382,
+    "ast_hash": "801ed5cbf26d59c4284f5f895fb683b7",
+    "semantic_hash": ""
+  },
+  ".claude/skills/pyomo/SKILL.md": {
+    "mtime": 1782711196.0237732,
+    "ast_hash": "e7a244372f8dba153d90d73f3e88cbb1",
+    "semantic_hash": ""
+  },
+  "PIPELINE_GUIDE.md": {
+    "mtime": 1785527674.418108,
+    "ast_hash": "200d54d43f26379a8ad89643bf6dbcb1",
+    "semantic_hash": ""
+  },
+  "requirements.txt": {
+    "mtime": 1784411145.5610418,
+    "ast_hash": "3859c70cc189787a50930e069ee37802",
+    "semantic_hash": ""
+  },
+  "src/bounds.py": {
+    "mtime": 1785480880.378865,
+    "ast_hash": "4d722e85b2a248feca3941133488183d",
+    "semantic_hash": ""
+  },
+  "src/epsilon_constraint.py": {
+    "mtime": 1785625561.1093602,
+    "ast_hash": "231a8fd1158f8f13c4c129ba6566b05e",
+    "semantic_hash": ""
+  },
+  ".claude/rules/06-vault-notes.md": {
+    "mtime": 1786951183.8931699,
+    "ast_hash": "231278ff5bf2cca181a3780cc5a9e8f2",
+    "semantic_hash": ""
+  },
+  "IDEA.md": {
+    "mtime": 1786128369.9164872,
+    "ast_hash": "4dbfdc7962b2d3d1b196cbec66924bd2",
+    "semantic_hash": ""
+  },
+  "report/progress_report.pdf": {
+    "mtime": 1786950744.3596325,
+    "ast_hash": "259df01c0f9776d8022c0c77686eb5d5",
+    "semantic_hash": ""
+  },
+  "results/2026-07-31_assembly_timeline.png": {
+    "mtime": 1785488431.6945243,
+    "ast_hash": "ead1b5c52e026ed2af3e559739921335",
+    "semantic_hash": ""
+  },
+  "results/2026-07-31_inventory_trajectories.png": {
+    "mtime": 1785487783.6506865,
+    "ast_hash": "e3eba1ff81cfd29d9cb26d5ddc1a4530",
+    "semantic_hash": ""
+  },
+  "results/2026-07-31_pareto_front.png": {
+    "mtime": 1785488412.5356607,
+    "ast_hash": "b054e72097afa8178806e573ad064d18",
+    "semantic_hash": ""
+  },
+  "results/2026-07-31_resource_usage.png": {
+    "mtime": 1785488321.0822663,
+    "ast_hash": "8c79db59c218d1aa81787239f6e9ca34",
+    "semantic_hash": ""
+  },
+  "results/2026-07-31_stage_gantt.png": {
+    "mtime": 1785488328.7447443,
+    "ast_hash": "7592eee8b7dbc9dccecfd20a75734128",
+    "semantic_hash": ""
+  },
+  "results/2026-08-01_0315_scaling_reportedgap_vs_size.png": {
+    "mtime": 1785541526.4638934,
+    "ast_hash": "48f3c2e20562de7a1294a76709cd8971",
+    "semantic_hash": ""
+  },
+  "results/2026-08-01_0315_scaling_time_vs_size.png": {
+    "mtime": 1785541525.5105956,
+    "ast_hash": "233808c968c847d6bb3c512112e62f4a",
+    "semantic_hash": ""
+  },
+  "results/2026-08-01_0315_scaling_truegap_vs_size.png": {
+    "mtime": 1785541526.0128891,
+    "ast_hash": "7c55d0e04d719cb97ed1ce755345ee95",
+    "semantic_hash": ""
+  },
+  "results/2026-08-01_0526_pareto_augmecon.png": {
+    "mtime": 1785549363.9056664,
+    "ast_hash": "c54ffde4b4a1d16bfff7a4bf14c2935e",
+    "semantic_hash": ""
+  },
+  "results/2026-08-01_assembly_timeline.png": {
+    "mtime": 1785549367.7788603,
+    "ast_hash": "ead1b5c52e026ed2af3e559739921335",
+    "semantic_hash": ""
+  },
+  "results/2026-08-01_inventory_trajectories.png": {
+    "mtime": 1785549364.5318532,
+    "ast_hash": "e3eba1ff81cfd29d9cb26d5ddc1a4530",
+    "semantic_hash": ""
+  },
+  "results/2026-08-01_pareto_method_comparison.png": {
+    "mtime": 1785549367.2795167,
+    "ast_hash": "3f18f90af222b810a5b2f0b347a15704",
+    "semantic_hash": ""
+  },
+  "results/2026-08-01_resource_usage.png": {
+    "mtime": 1785549365.944082,
+    "ast_hash": "8c79db59c218d1aa81787239f6e9ca34",
+    "semantic_hash": ""
+  },
+  "results/2026-08-01_stage_gantt.png": {
+    "mtime": 1785549366.926526,
+    "ast_hash": "7592eee8b7dbc9dccecfd20a75734128",
+    "semantic_hash": ""
+  },
+  "results/2026-08-02_0157_pareto_augmecon.png": {
+    "mtime": 1785623269.7859745,
+    "ast_hash": "6ba31ce719d97634031d510aac650492",
+    "semantic_hash": ""
   }
 }

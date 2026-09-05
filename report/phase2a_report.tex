@@ -1,0 +1,580 @@
+\documentclass[11pt, a4paper]{article}
+
+% ── Packages ────────────────────────────────────────────────────────
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{enumitem}
+
+% ── Custom Commands ─────────────────────────────────────────────────
+\newcommand{\set}[1]{\mathcal{#1}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\obj}[1]{\text{(Obj.#1)}}
+\newcommand{\con}[1]{\text{(C#1)}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+
+\setlist[itemize]{itemsep=2pt, topsep=3pt}
+\setlist[enumerate]{itemsep=2pt, topsep=3pt}
+
+\graphicspath{{../results/}}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Phase 2a: Closing Report}\\[4pt]
+{\large Exact-Solver Verification of the Gridshell Construction MILP,
+and the Evidence for Moving to Metaheuristics}\\[8pt]
+{\normalsize Nassrin Sharifi \quad\textbullet\quad 23 August 2026}
+\end{center}
+
+\vspace{4pt}
+\hrule
+\vspace{10pt}
+
+% ====================================================================
+\section{Executive Summary}
+% ====================================================================
+
+Phase 2a asked one question: \emph{can the gridshell construction MILP
+be solved to proven optimality by an exact solver, and if not, why
+not?} The answer is no, and the reason is now established rather than
+asserted. Four findings, in the order a sceptical reader will want
+them:
+
+\begin{enumerate}
+
+\item \textbf{The formulation was strengthened first, and the
+strengthening works.} On the 8-module instance the MOD-11 strengthening
+raises the $F_1$ lower bound from $5743.7$ to $9200.0$, a $60\,\%$
+improvement, and the reported optimality gap falls from $40.77\,\%$ to
+$0.060\,\%$. The failure described below cannot be attributed to a weak
+model.
+
+\item \textbf{The bound is now provably as strong as it can be, and
+optimality still cannot be proven.} On the same instance the solver's
+lower bound equals the independently derived analytic bound
+\emph{exactly} ($9200.0 = 9200$). No relaxation weakness remains to be
+removed, yet the search does not close.
+
+\item \textbf{Doubling the time budget changes nothing.} Re-running the
+8-module strengthened $F_1$ instance at $1200$\,s instead of $600$\,s
+returns an identical bound ($9200.000$), an identical incumbent
+($9205.566$) and an identical gap ($0.0605\,\%$). Ten further minutes of
+branch-and-bound produced no measurable progress whatsoever.
+
+\item \textbf{This happens at $1/27$ of the target size.} The instance
+that defeats the exact solver has $8$ module types. The real structure
+has $216$.
+
+\end{enumerate}
+
+\noindent
+Together these close the argument. The solutions in hand are within
+$0.06$--$0.10\,\%$ of a provable lower bound, so the exact solver is
+already returning schedules of essentially optimal quality --- it simply
+cannot certify them. Once the optimality certificate is unobtainable,
+CBC is functioning as an expensive heuristic. A purpose-built
+metaheuristic does the same job far faster and continues to work at
+$216$ modules. \textbf{That is the justification for Phase 2b.}
+
+\vspace{6pt}
+\noindent\fbox{\parbox{0.96\textwidth}{\small
+\textbf{One sentence for the supervisor.} At eight module types --- one
+twenty-seventh of the real structure --- the strengthened model reaches
+a lower bound equal to the best bound derivable by hand, sits within
+$0.06\,\%$ of it, and still cannot prove optimality; doubling the solver
+budget changes the result by nothing, so exact certification is out of
+reach and metaheuristics are the correct next step.}}
+
+% ====================================================================
+\section{What Phase 2a Was For, and What Was Built}
+% ====================================================================
+
+Phase 2a was never intended to produce a construction schedule for the
+real project. Its purpose was to establish two things: that the
+mathematical formulation in \file{formulation/main.tex} is implemented
+correctly, and that the limits of exact solution are measured rather
+than assumed.
+
+\paragraph{Artefacts.} The following now exist and are reusable in
+Phase 2b:
+
+\begin{itemize}
+\item \file{src/data\_loader.py} --- one Excel schema, any instance
+  size; every index set and structural parameter is derived from the
+  file, nothing is hardcoded.
+\item \file{src/dummy\_data.py} --- generator for synthetic instances of
+  arbitrary dimension, with feasibility rules checked.
+\item \file{src/gridshell\_model.py} --- the full Pyomo model: all sets,
+  parameters, decision variables, constraints C1--C31, the valid
+  inequalities VI1--VI10, and both objectives. A \code{tighten} flag
+  switches between the strengthened and baseline formulations so that
+  their difference can be measured.
+\item \file{src/verification.py} --- 26 independent constraint checks
+  re-derived from raw variable values, plus exact stage-span derivation
+  from the physical decisions.
+\item \file{src/bounds.py} --- analytic lower bounds for both
+  objectives, root LP bounds, and lattice sharpening.
+\item \file{src/run\_logger.py} --- append-only JSONL experiment log,
+  one record per solver run, 45 fields.
+\end{itemize}
+
+\paragraph{Correctness.} Every solve reported here passes all 26
+constraint checks. Correctness does not rest on a second solver
+agreeing; it rests on independent re-derivation of the constraints and
+on analytic bounds computed outside the solver.
+
+\paragraph{Instance family.} Nine synthetic instances were generated,
+spanning $2$ to $14$ module types. Instances are labelled
+$\text{M}m/\text{L}\ell$ for $m$ module types and $\ell$ precedence
+levels. The evidence base is \textbf{47 logged solver runs}.
+
+% ====================================================================
+\section{Result 1: The Formulation Strengthening (MOD-11)}
+% ====================================================================
+
+Before any claim about hardness can be made, formulation quality must
+be controlled for. The strengthening comprises: disaggregation of the
+crane linking constraint C26; declaring inventories continuous (their
+integrality is implied by the balance equations); precedence time
+windows that fix impossible assignments to zero by preprocessing; and
+ten valid inequalities.
+
+\Cref{tab:mod11} gives its measured effect on $F_1$ at a $600$\,s
+budget with a $0\,\%$ gap target.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Effect of the MOD-11 strengthening on the $F_1$ lower bound
+and reported gap ($600$\,s, \code{mip\_gap}$=0$). The analytic bound is
+derived by hand, independently of the solver.}
+\label{tab:mod11}
+\begin{tabular}{lrrrrr}
+\toprule
+& \multicolumn{3}{c}{Lower bound on $F_1$} &
+  \multicolumn{2}{c}{Reported gap [\%]} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Instance & Baseline & Strengthened & Analytic & Baseline & Strengthened \\
+\midrule
+M2/L2  & 3712.8 & 3855.2  & 3850  & 3.69   & 0.000 \\
+M3/L3  & 3682.7 & 5224.8  & 5200  & 32.00  & 3.514 \\
+M4/L2  & 3305.2 & 4654.0  & 4650  & 29.06  & 0.000 \\
+M6/L3  & 4526.4 & 6750.1  & 6750  & 38.31  & 0.097 \\
+M8/L4  & 5743.7 & 9200.0  & 9200  & 40.77  & 0.060 \\
+M10/L4 & 6701.9 & 10400.0 & 10400 & 38.17  & 0.548 \\
+M14/L5 & 9251.5 & 13700.0 & 13700 & n/a$^\dagger$ & 12.833 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.9\textwidth}{\footnotesize $^\dagger$ The baseline run on
+M14/L5 never found a feasible schedule, so no gap exists to report;
+see \Cref{sec:integrity}.}
+\end{table}
+
+\paragraph{Reading.} From M6/L3 onwards the strengthened lower bound
+\emph{equals the analytic bound to the digit}. The linear relaxation is
+therefore as strong as independent mathematical analysis can make it.
+This matters more than the headline gap reduction: it means every
+subsequent failure is a failure of \emph{search}, not of \emph{bounding}.
+
+% ====================================================================
+\section{Result 2: The Exactness Frontier}
+% ====================================================================
+
+\Cref{tab:scaling} reports the full scaling study: seven instances,
+both formulation variants, both objectives, each at $600$\,s with a
+$0\,\%$ gap target --- 28 runs under an identical budget.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Scaling study. $\star$ marks a proven optimum. Times in
+seconds; a time at the $600$\,s cap means the budget was exhausted.}
+\label{tab:scaling}
+\begin{tabular}{llrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{Baseline} & \multicolumn{3}{c}{Strengthened} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Instance & Obj. & Vars & Time & Gap [\%] & Vars & Time & Gap [\%] \\
+\midrule
+M2/L2  & $F_1$ & 616  & 600 & 3.693   & 604  & 76  & 0.000$\star$ \\
+M2/L2  & $F_2$ & 721  & 25  & 0.000$\star$ & 709  & 29  & 0.000$\star$ \\
+M3/L3  & $F_1$ & 912  & 600 & 32.001  & 882  & 600 & 3.514 \\
+M3/L3  & $F_2$ & 1029 & 80  & 0.000$\star$ & 999  & 153 & 0.000$\star$ \\
+M4/L2  & $F_1$ & 1004 & 600 & 29.062  & 980  & 132 & 0.000$\star$ \\
+M4/L2  & $F_2$ & 1109 & 116 & 0.000$\star$ & 1085 & 75  & 0.000$\star$ \\
+M6/L3  & $F_1$ & 1566 & 602 & 38.308  & 1506 & 600 & 0.097 \\
+M6/L3  & $F_2$ & 1683 & 600 & 21.878  & 1623 & 600 & 3.846 \\
+M8/L4  & $F_1$ & 2304 & 600 & 40.770  & 2192 & 602 & 0.060 \\
+M8/L4  & $F_2$ & 2433 & 600 & 100.0$^\ddagger$ & 2321 & 600 & 17.073 \\
+M10/L4 & $F_1$ & 2868 & 600 & 38.170  & 2728 & 600 & 0.548 \\
+M10/L4 & $F_2$ & 2997 & 600 & 99.886$^\ddagger$ & 2857 & 600 & 29.167 \\
+M14/L5 & $F_1$ & 4592 & 599 & 100.0$^\dagger$ & 4340 & 602 & 12.833 \\
+M14/L5 & $F_2$ & 4739 & 600 & 100.0$^\ddagger$ & 4487 & 600 & 16.000 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.9\textwidth}{\footnotesize
+$^\dagger$ no feasible schedule found; $^\ddagger$ a schedule
+\emph{was} found but the lower bound collapsed to $\approx 0$. Neither
+is a $100\,\%$ distance from optimality --- see \Cref{sec:integrity}.}
+\end{table}
+
+\paragraph{The frontier.} Proven optimality is achieved up to $4$ module
+types under both objectives with the strengthened model. From $6$
+module types onward, nothing is proven under either objective. The
+baseline model proves nothing on $F_1$ at any size.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]%
+  {2026-08-22_2153_F1_scaling_mip_gap_final_vs_nvariables.png}
+\caption{$F_1$: final optimality gap against model size. The
+strengthened model (green) sits at $0.06$--$0.55\,\%$ from M6 to M10 ---
+at the answer, unable to certify it. The baseline (blue) sits at
+$29$--$41\,\%$. Points are labelled $\text{M}m/\text{L}\ell$.}
+\label{fig:f1gap}
+\end{figure}
+
+% ====================================================================
+\section{Result 3: Doubling the Budget Changes Nothing}
+% ====================================================================
+
+The obvious objection to \Cref{tab:scaling} is that $600$\,s is simply
+too short. This was tested directly on the two instances at the
+frontier, at $1200$\,s under otherwise identical conditions
+(\Cref{tab:budget}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Budget sensitivity: $600$\,s versus $1200$\,s, same instance,
+same variant, same $0\,\%$ gap target. LB = lower bound. $\star$ =
+proven optimal.}
+\label{tab:budget}
+\begin{tabular}{llrrrrrr}
+\toprule
+& & \multicolumn{2}{c}{Gap [\%]} & \multicolumn{2}{c}{LB} &
+  \multicolumn{2}{c}{Incumbent} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Instance / Obj. & Variant & 600\,s & 1200\,s & 600\,s & 1200\,s & 600\,s & 1200\,s \\
+\midrule
+M6/L3 $F_1$ & base  & 38.3075 & 33.6019 & 4526.392 & 4783.505 & 7337.022 & 7204.282 \\
+M6/L3 $F_1$ & tight & 0.0974  & 0.0884  & 6750.061 & 6750.667 & 6756.640 & 6756.640 \\
+M6/L3 $F_2$ & base  & 21.8775 & 12.9032 & 6.054    & 6.750    & 7.750    & 7.750 \\
+M6/L3 $F_2$ & tight & 3.8463  & \textbf{0.0000}$\star$ & 7.452 & 7.750 & 7.750 & 7.750 \\
+M8/L4 $F_1$ & base  & 40.7704 & 40.7701 & 5743.692 & 5743.720 & 9697.327 & 9697.327 \\
+M8/L4 $F_1$ & tight & \textbf{0.0605} & \textbf{0.0605} & \textbf{9200.000} & \textbf{9200.000} & \textbf{9205.566} & \textbf{9205.566} \\
+M8/L4 $F_2$ & base  & 100.000 & 100.000 & 0.000    & 0.000    & 20.250   & 20.250 \\
+M8/L4 $F_2$ & tight & 17.0732 & 11.1733 & 8.500    & 9.105    & 10.250   & 10.250 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The decisive row.} M8/L4, $F_1$, strengthened: bound,
+incumbent and gap are \emph{identical} at $600$\,s and $1200$\,s. Six
+hundred additional seconds of branch-and-bound moved nothing. The same
+holds for M8/L4 $F_1$ baseline (gap $40.7704 \to 40.7701\,\%$) and for
+M8/L4 $F_2$ baseline, whose lower bound remains exactly zero.
+
+\paragraph{What did move.} Two runs improved: M6/L3 $F_2$ strengthened
+reached a proven optimum at $778$\,s, and several baseline runs found
+better incumbents. The improvement is therefore real but confined to
+instances already at the boundary --- it does not shift the frontier.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]%
+  {2026-08-23_0114_F1_budget_sensitivity_gap.png}
+\caption{$F_1$ gap at $600$\,s (faded) and $1200$\,s (solid), with an
+arrow showing the change. A short arrow means the extra budget bought
+nothing.}
+\label{fig:budget}
+\end{figure}
+
+\paragraph{Why more time cannot help.} At M8/L4 the solver must prove
+that no schedule exists with cost in $[9200.00,\,9205.57)$. Cost is
+assembled from crane-days, cutting setups, truck trips, welder-days and
+crew-days, so a large number of physically distinct schedules fall
+within a few euros of one another. Branch-and-bound must enumerate that
+set to exhaustion. Its size grows combinatorially with instance
+dimension while the budget grows linearly, so a constant-factor
+increase in time is the wrong instrument.
+
+% ====================================================================
+\section{Result 4: What Actually Makes an Instance Hard}
+\label{sec:hardness}
+% ====================================================================
+
+A controlled experiment tested whether \emph{precedence depth} --- the
+number of assembly levels $\ell$ --- drives difficulty, since C23/C24
+force $\abs{\set{L}}\cdot\abs{\set{K}}$ distinct assembly days. Two new
+instances were generated with the same module counts as existing ones
+but only two levels, and solved under an identical $600$\,s,
+$0\,\%$-gap budget (\Cref{tab:levels}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Level test: $F_1$, strengthened, $600$\,s, \code{mip\_gap}$=0$.
+Reduced-depth instances in bold.}
+\label{tab:levels}
+\begin{tabular}{lrrrlrrr}
+\toprule
+Instance & Vars & Time [s] & Gap [\%] & Proven & LB & Incumbent & Inc.$-$LB \\
+\midrule
+\textbf{M6/L2}  & 1356 & 601 & 0.0642 & no  & 5750 & 5753.696 & 3.696 \\
+M6/L3           & 1506 & 600 & 0.0974 & no  & 6750 & 6756.640 & 6.579 \\
+\textbf{M8/L2}  & 1796 & 267 & 0.0000 & \textbf{yes} & 7200 & 7200.000 & \textbf{0.000} \\
+M8/L4           & 2192 & 602 & 0.0605 & no  & 9200 & 9205.566 & 5.566 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The hypothesis was refuted.} Reducing depth flipped M8 to a
+proven optimum in $267$\,s, but left M6 unproven. Since M6/L2 is
+\emph{smaller} than M8/L2 in every dimension yet fails where the larger
+instance succeeds, neither depth nor size is the discriminator. The
+earlier working hypothesis --- that every two-level instance is
+solvable --- is false, and is reported as such.
+
+\paragraph{What the data does support.} The final column of
+\Cref{tab:levels} separates the cases cleanly. Where the best schedule
+lands \emph{exactly on} the lower bound (M8/L2, difference $0.000$),
+optimality is immediate: there is nothing to enumerate. Where the
+optimum sits even a few units above the bound, the solver must search
+the plateau of near-cost-equivalent schedules in between, and that
+search is what fails. The small instances M2/L2 and M4/L2 proved
+optimality despite incumbents $5.2$ and $4.0$ units above their bounds,
+because at that size the plateau is still enumerable.
+
+\paragraph{Status of this finding.} \textbf{[OPEN QUESTION]} It rests on
+nine instances and explains all of them, but bound attainment is an
+instance-specific structural coincidence, not something a designer
+controls. It should be reported as an observed mechanism, not a law.
+Confirming it would require a purpose-built experiment in which the
+distance between optimum and bound is varied deliberately.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\textwidth]%
+  {2026-08-22_2154_scaling_gap_vs_levels.png}
+\caption{The same runs plotted against precedence depth rather than
+model size. Presented for completeness: the split visible on the $F_1$
+panel does not survive the controlled test of \Cref{tab:levels}.}
+\label{fig:levels}
+\end{figure}
+
+% ====================================================================
+\section{Solution Quality: What We Have, Even Without a Proof}
+% ====================================================================
+
+A gap is not a measure of solution quality. Because the analytic bounds
+are computed independently of the solver, the true distance from
+optimality can be stated as a ceiling:
+
+\begin{itemize}
+\item \textbf{M6/L3, $F_1$:} incumbent $6756.64$, provable floor
+  $6750$. At most $0.099\,\%$ from optimal.
+\item \textbf{M8/L4, $F_1$:} incumbent $9205.566$, provable floor
+  $9200$. At most $0.060\,\%$ from optimal --- an absolute maximum
+  saving of $5.57$ cost units.
+\item \textbf{M2/L2, $F_1$, baseline:} the incumbent $3855.20$ is
+  \emph{exactly} the value the strengthened model proved optimal, yet
+  it was reported at a $3.69\,\%$ gap. Gap and solution quality are
+  different quantities.
+\end{itemize}
+
+\paragraph{A caution for $F_2$.} The analytic bound for $F_2$ is loose:
+runs that are \emph{proven optimal} still show $14$--$19\,\%$ against it
+(M2/L2: optimum $5.25$, bound $4.5$). For $F_2$, therefore, distance to
+the analytic bound measures bound looseness, not suboptimality, and must
+not be presented as the latter.
+
+\paragraph{Lattice sharpening.} All stage durations are integral at any
+integer-feasible point, so $F_2$ lies on a lattice of spacing $0.25$
+under the current weights, and any valid bound may be rounded up to the
+next lattice point. On M6/L3 a run terminated at a $2\,\%$ tolerance
+after $746.8$\,s with bound $7.610688$; rounding gives $7.75$, which
+equals the incumbent and \emph{proves} it. The $0\,\%$-gap run reached
+the same conclusion at $778.3$\,s, so the technique is sound but the
+saving here is marginal. On M8/L4 it does not help ($9.028 \to 9.25$
+against an incumbent of $10.25$).
+
+% ====================================================================
+\section{Data-Integrity Findings}
+\label{sec:integrity}
+% ====================================================================
+
+Two distinct pathologies both surface as a reported gap near $100\,\%$
+and must not be conflated.
+
+\paragraph{(a) No feasible solution found.} M14/L5, $F_1$, baseline
+terminated after $599$\,s with condition \code{intermediateNonInteger}
+and an infinite upper bound. The reported $100\,\%$ is an artefact of an
+unbounded numerator, not a distance from optimality.
+
+\begin{quote}
+\textbf{The objective value logged for that run is invalid.} The record
+holds $F_1 = 7338.42$ while the analytic lower bound for that instance
+is $13\,700$. A feasible schedule cannot cost less than a valid lower
+bound, so the value was read from an unfinished relaxation state. It
+must never be quoted. The condition is now detected automatically and
+the run is flagged rather than silently plotted.
+\end{quote}
+
+\paragraph{(b) Lower bound collapsed to zero.} M8/L4, M10/L4 and M14/L5
+under $F_2$ with the baseline formulation returned schedules ($20.25$,
+$11.50$, $16.75$) against lower bounds of $0.000$, $0.013$ and $0.000$.
+Here the incumbent is real and the \emph{bound} is worthless. This is
+precisely the relaxation weakness MOD-11 was written to remove,
+surviving in the untightened arm --- and it is the single clearest
+piece of evidence for the strengthening.
+
+\paragraph{Other observations.} At M10/L4 the baseline found a better
+$F_2$ incumbent ($11.50$) than the strengthened model ($12.00$). Neither
+is proven, so nothing is contradicted, but the strengthening is not
+uniformly superior on the primal side and this should be stated rather
+than omitted. Separately, branch-and-bound node counts are not reported
+by CBC through the Pyomo interface used here, so search effort can only
+be argued from wall-clock time.
+
+% ====================================================================
+\section{The Case for Metaheuristics}
+% ====================================================================
+
+The argument is now a closed chain, and each link is a measurement
+rather than a claim.
+
+\begin{enumerate}
+\item \emph{Was the formulation tightened first?} Yes. The bound rises
+  from $5743.7$ to $9200.0$ and then equals the analytic bound exactly.
+  There is provably nothing left to gain from bounding.
+\item \emph{Was enough time allowed?} Doubling the budget on the
+  frontier instance changed the bound, the incumbent and the gap by
+  zero.
+\item \emph{Is the instance genuinely hard?} It has $8$ module types.
+  The target structure has $216$. Exact certification fails at roughly
+  $1/27$ of scale.
+\item \emph{What is lost by abandoning exactness?} Almost nothing. The
+  schedules already in hand are within $0.06$--$0.10\,\%$ of a provable
+  floor. What is lost is the certificate --- and the certificate is
+  exactly what cannot be obtained at any budget tested.
+\end{enumerate}
+
+\noindent
+The conclusion follows: at eight module types the exact solver is
+\emph{already} operating as a heuristic --- it returns a good schedule
+with no proof attached. A metaheuristic designed for the purpose returns
+comparable schedules in a fraction of the time and continues to function
+at the full $216$-module scale, where CBC cannot even be expected to
+find a feasible point (it failed to find one at $14$ module types under
+the baseline formulation).
+
+\paragraph{Methodological contribution.} \textbf{[NOVEL CANDIDATE]}
+Time-to-proven-optimality conflates problem hardness with formulation
+quality. Reporting the strengthened and baseline formulations side by
+side, against analytic bounds computed outside the solver, separates the
+two. The pre-strengthening experiments on this model reported gaps of
+$37.8\,\%$ ($F_1$) and $80.5\,\%$ ($F_2$) and appeared to demonstrate
+intractability; the incumbents were in fact within $0.51\,\%$ and
+$16.1\,\%$ of hand-provable bounds, and almost the whole reported gap
+was relaxation artefact. Any scaling study that omits this control risks
+reporting formulation weakness as problem hardness. \emph{Suggested
+Scopus search: ``formulation strengthening'' $+$ ``optimality gap'' $+$
+``scaling study'' $+$ MILP.}
+
+% ====================================================================
+\section{Limitations and Threats to Validity}
+% ====================================================================
+
+\begin{enumerate}
+\item \textbf{One solver.} All results are CBC. A commercial solver
+  (Gurobi, CPLEX) has stronger cut generation and primal heuristics and
+  would very likely move the frontier --- though it would have to move
+  it by a factor of roughly $27$ in module count to reach the target,
+  and the budget-insensitivity result suggests the obstacle is not
+  constant-factor.
+\item \textbf{Synthetic instances.} The datasets share the real schema
+  and structural shape but not its numerical character. Difficulty on
+  real data may differ.
+\item \textbf{Small sample.} Nine instances, one seed each. The
+  bound-attainment mechanism of \Cref{sec:hardness} explains all of them
+  but is not established as a general rule.
+\item \textbf{Budget tested to $1200$\,s only.} The claim is that
+  doubling the budget does not help, not that no budget would ever help.
+  An overnight run on a single instance would strengthen this, though
+  the exactly-zero progress between $600$ and $1200$\,s makes a large
+  gain implausible.
+\item \textbf{Single-objective results only.} No Pareto front is
+  produced in this phase; front approximation is deferred to Phase 2b.
+\end{enumerate}
+
+% ====================================================================
+\section{Scope Change Recorded in This Phase}
+% ====================================================================
+
+All scalarization machinery has been removed from the project: the
+weighted-sum sweep, the augmented $\varepsilon$-constraint (AUGMECON)
+implementation, their result files and their log records, together with
+the corresponding section of \file{formulation/main.tex}. The reasoning
+is that a single objective on an 8-module instance already cannot be
+certified within a practical budget, so building a front out of many
+such solves compounds a cost that is not payable. Front approximation
+moves entirely to Phase 2b, where it belongs with the metaheuristics.
+The two objectives $F_1$ and $F_2$ remain fully defined and are solved
+separately throughout.
+
+% ====================================================================
+\section{Next Steps (Phase 2b)}
+% ====================================================================
+
+\begin{enumerate}
+\item Implement an NSGA-II (or MOEA/D) encoding of the construction
+  schedule in pymoo, with the constraint set of
+  \file{formulation/main.tex} handled by repair or penalty.
+\item Validate the metaheuristic against the exact optima already
+  proven --- M2/L2, M3/L3, M4/L2 and M8/L2 --- where the true optimum is
+  known. This calibration is a direct payoff of Phase 2a.
+\item Compare against the near-optimal incumbents at M6/L3, M8/L4 and
+  M10/L4, using the analytic bounds as an independent quality yardstick.
+\item Scale to the full $216$-module structure and produce the
+  bi-objective front.
+\item Retain \file{src/bounds.py} throughout: analytic bounds remain
+  valid at any size and provide the only solver-independent measure of
+  metaheuristic solution quality.
+\end{enumerate}
+
+% ====================================================================
+\section{Reproduction}
+% ====================================================================
+
+Environment: the \code{MS\_Thesis} conda environment; CBC on
+\code{PATH}. All numbers in this report come from
+\file{results/experiment\_log.jsonl} (47 records). The scaling study is
+produced by \file{notebooks/01\_pyomo\_verification.ipynb}; the
+budget-sensitivity runs, the level test and every figure reproduced here
+come from \file{notebooks/nassrin-test.ipynb}, whose run plan is a
+single explicit list of twelve tuples of the form (instance, objective,
+variant, budget, tolerance). Re-running that cell skips any run already
+present in the log, so an interrupted sweep resumes rather than
+restarts.
+
+\end{document}

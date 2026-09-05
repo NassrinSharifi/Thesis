@@ -48,6 +48,26 @@ Prefabricated Steel Gridshell Construction}
 %          unchanged. Assumption 9 narrowed to apply only to the
 %          remaining one-sided stage-finish inequalities
 %          (C28b, C29b).
+% [MOD-11] FORMULATION STRENGTHENING. Motivated by measurement, not
+%          by theory: on the smallest dummy instance (|M|=6, |P|=8,
+%          |L|=3, |K|=2, T_max=18) CBC ran 5 h on each objective
+%          without closing the gap (37.8% on F1, 80.5% on F2), yet the
+%          incumbents were within 0.51% and 16.1% of hand-provable
+%          bounds. The reported gaps were therefore artifacts of a weak
+%          LP relaxation, not evidence of combinatorial hardness. Four
+%          optimum-preserving changes were introduced:
+%          (a) C26 disaggregated from sum_{m,k} x_mkt <= |A| w_t to
+%              x_mkt <= w_t for all (m,k,t);
+%          (b) I^pl, I^FM, I^WH, I^ST declared continuous
+%              (integrality is implied by C3/C7/C10/C15);
+%          (c) precedence time windows fixing x_mkt = 0 outside the
+%              interval implied by C23/C24 (preprocessing);
+%          (d) valid inequalities VI1-VI10 (Section 1.6).
+%          Measured effect on the root LP bound of that instance:
+%          F1 3212.60 -> 6750.00 (= the analytic bound; root gap
+%          52.7% -> 0.51%); F2 0.00 -> 6.50 (= the analytic bound;
+%          root gap 100% -> 16.1%). None of the four alters the set of
+%          integer-feasible solutions, so the optimum is unchanged.
 % ============================================================
 
 \section{Mathematical Formulation}
@@ -383,9 +403,10 @@ $\sigma_{pt}$
 % [MOD-4] Crane idle penalty removed from F1; c_idle removed.
 % [MOD-8] Preamble updated to two objectives; NSGA-II.
 
-Both objectives are minimized independently; no scalarization is
-applied. The Pareto front is explored via NSGA-II or
-weighted-sum methods.
+Both objectives are minimized independently. The exact-solution phase
+(Phase 2a) solves each objective separately and performs no
+scalarization; approximation of the Pareto front by metaheuristics
+(NSGA-II and relatives) belongs to the subsequent full-scale phase.
 
 \begin{align}
 \min\ F_1 =\;
@@ -718,13 +739,24 @@ with $I^{\mathrm{ST}}_{m,0} = 0\ \forall\,m$.
 \tag{C25}
 \end{equation}
 
-% [C26] w_t must be 1 if any assembly on day t.
+% [C26 -- DISAGGREGATED] (MOD-11) [STANDARD]
+% w_t must be 1 if any assembly on day t.
 % C25 and C26 together enforce: w_t = 1 if and only if assembly
 % occurs on day t. This makes w_t an exact indicator of active
 % assembly, fully replacing the role of a_t.
+% The previous aggregated big-M form,
+%   sum_{m in M} sum_{k in K} x_mkt <= |A| w_t,
+% is logically equivalent over binary x but has a far weaker LP
+% relaxation: the relaxation spreads x thinly across the horizon and
+% buys w_t at 1/|A| of its true cost. On the dummy instance it priced
+% approximately one crane-day instead of the |L||K| = 6 that C23-C24
+% force, surrendering roughly 37% of the F1 lower bound at this single
+% constraint. The disaggregated form below is the standard tight
+% linearization of the same implication; it costs |A||T| rows instead
+% of |T|, which is negligible at every instance size considered.
 \begin{equation}
-  \sum_{m \in M}\sum_{k \in K} x_{mkt} \leq |A|\,w_t
-  \qquad \forall\,t \in T
+  x_{mkt} \leq w_t
+  \qquad \forall\,m \in M,\;k \in K,\;t \in T
 \tag{C26}
 \end{equation}
 
@@ -756,7 +788,7 @@ with $I^{\mathrm{ST}}_{m,0} = 0\ \forall\,m$.
 % idea is already used locally for sigma_{pt} (CS2); here it is
 % made bidirectional (monotone AND tight) because zeta must be
 % pinned by construction alone, in every solve mode (F1-only,
-% F2-only, weighted-sum) -- not just driven to tightness by
+% F2-only) -- not just driven to tightness by
 % objective pressure the way sigma_{pt} and F_fac/F_wh are.
 % All three inequalities (ii)-(iv) are necessary: dropping the
 % monotonicity constraint (iii) would let the solver reset
@@ -860,10 +892,21 @@ respectively.
 \subsubsection*{Domain Constraints}
 
 % [MOD-1] a_t removed from C31i.
+% [MOD-11] Implied-integer inventory domains. The four inventory
+% families I^pl, I^FM, I^WH, I^ST are declared continuous rather than
+% integer. This is not a relaxation: with zero initial inventory, each
+% balance equation (C3, C7, C10, C15) expresses the end-of-day level as
+% a sum and difference of quantities that are themselves integer
+% (q_{pt}, y_{mt}, s^A_{mt}, s^B_{mt}, x_{mkt}); by induction on t every
+% feasible solution assigns them integer values automatically. Removing
+% the declaration therefore leaves the integer-feasible set -- and the
+% optimum -- unchanged while withdrawing 468 variables from branching on
+% the dummy instance (1026 integer variables reduced to 558).
 \begin{align}
   n^L_t &\in \mathbb{Z}_{\geq 0},\quad n^L_t \leq \bar{L}
   &&\forall\,t \tag{C31a}\\
-  q_{pt} &\in \mathbb{Z}_{\geq 0},\quad I^{\mathrm{pl}}_{pt} \geq 0
+  q_{pt} &\in \mathbb{Z}_{\geq 0},\quad
+    I^{\mathrm{pl}}_{pt} \in \mathbb{R}_{\geq 0}\ \text{(implied integer)}
   &&\forall\,p,t \tag{C31b}\\
   g^W_t &\in \mathbb{Z}_{\geq 0},\quad g^W_t \leq \bar{W}
   &&\forall\,t \tag{C31c}\\
@@ -885,41 +928,103 @@ respectively.
   c_{mk},\;\Gamma_{k\ell},\;S_s,\;F_s,\;\Delta_s &\geq 0
   &&\forall\,m,k,\ell,s \tag{C31k}
 \end{align}
+where $I^{\mathrm{FM}}_{mt},\,I^{\mathrm{WH}}_{mt},\,I^{\mathrm{ST}}_{mt}
+\in \mathbb{R}_{\geq 0}$ are likewise implied integer (MOD-11).
 
 % ------------------------------------------------------------
-\subsection{Simulation Consistency Notes}
+\subsubsection*{Precedence Time Windows (Preprocessing)}
 % ------------------------------------------------------------
 
-Every element of this formulation maps to an observable or
-controllable quantity in the discrete-event simulation (DES)
-layer, should one be employed for validation:
+% [MOD-11] [STANDARD] Critical-path preprocessing, as used routinely in
+% the RCPSP. Both bounds are implied by C23-C24; fixing the variables
+% removes them from the model without removing any feasible schedule.
+Let $r(m)$ denote the zero-based rank of $\ell(m)$ among the sorted
+levels of $L$. Constraint (C23) forces a strict one-day gap between
+consecutive levels within a slice, so instance $(m,k)$ must be preceded
+by at least $r(m)$ days of lower-level work in its own slice and
+followed by at least $|L|-1-r(m)$ days of higher-level work.
+Constraint (C24) forces slice $k$ to follow the complete assembly of
+slice $k-1$, contributing $(k-\min(K))$ preceding and $(\max(K)-k)$
+following full slices of $|L|$ days each. Hence
 
-\begin{itemize}
-  \item $n^L_t,\,g^W_t,\,g^C_t,\,n^A_t,\,n^B_t \;\to$
-    SimPy resource capacities, reset at the start of each
-    simulated day.
-  \item $q_{pt},\,y_{mt},\,s^A_{mt},\,s^B_{mt},\,x_{mkt} \;\to$
-    event quantities triggered by DES processes.
-  \item $I^{\mathrm{pl}}_{pt},\,I^{\mathrm{WH}}_{mt},\,
-         I^{\mathrm{ST}}_{mt} \;\to$
-    SimPy Container levels monitored at end-of-day.
-  \item Effort pools (C5), (C18) $\;\to$ cumulative work counters;
-    a DES layer tracks per-module WIP that the MILP effort pool
-    relaxes.
-  \item Precedence (C22)--(C24) $\;\to$ predecessor-event gates
-    on the on-site assembly SimPy processes.
-  \item $\zeta^P_t,\,\zeta^A_t,\,\zeta^B_t$ (C27d) $\;\to$ derived
-    boolean state flags (e.g. \texttt{production\_started},
-    \texttt{path\_A\_started}, \texttt{path\_B\_started}), each
-    latched \texttt{True} the first simulated day the corresponding
-    activity occurs and held \texttt{True} thereafter -- a direct
-    DES analogue of the monotonic cumulative indicator.
-\end{itemize}
+\begin{align}
+  \underline{t}_{mk} &= (k-\min(K))\,|L| + r(m) + 1
+  \tag{TW-a}\\
+  \overline{t}_{mk} &= T_{\max}
+    - \bigl[(\max(K)-k)\,|L| + (|L|-1-r(m))\bigr]
+  \tag{TW-b}\\
+  x_{mkt} &= 0
+  &&\hspace{-2cm}\forall\,m,k,\;
+    t \notin [\underline{t}_{mk},\,\overline{t}_{mk}]
+  \tag{TW-c}
+\end{align}
 
-No constraint is flagged as a hard simulation gap. The
-effort-pool relaxation (C5, C18) is the documented modeling
-abstraction accepted in the pure MILP formulation; a DES layer
-can provide per-job resolution for validation if required.
+The windows are non-empty precisely when $T_{\max} \geq |L|\,|K|$, which
+the $T_{\max}$ derivation always satisfies; the implementation raises an
+explicit error if a manual override violates it.
+
+% ------------------------------------------------------------
+\subsection{Valid Inequalities}
+% ------------------------------------------------------------
+
+% [MOD-11] [STANDARD] Every inequality below is implied by the
+% constraints already stated, over integer solutions. They therefore
+% leave the integer-feasible set and the optimum unchanged, and exist
+% solely to raise the LP bound: each mirrors one term of the analytic
+% lower bound, which the relaxation otherwise values far below truth.
+Let $|A| = |M|\,|K|$ and $V = \sum_{m \in M} v^{\mathrm{mod}}_m N_m$.
+
+\begin{align}
+  \sum_{t \in T} w_t &\geq |L|\,|K|
+  \tag{VI1}\\
+  \sum_{t \in T} g^W_t &\geq
+    \bigl\lceil e^{\mathrm{fac}}\,|A| \bigr\rceil
+  \tag{VI2}\\
+  \sum_{t \in T} g^C_t &\geq
+    \bigl\lceil e^{\mathrm{site}}\,|A| \bigr\rceil
+  \tag{VI3}\\
+  \sum_{t \in T} n^L_t &\geq
+    \Bigl\lceil \textstyle\sum_{p \in P} D_p / \kappa \Bigr\rceil
+  \tag{VI4}\\
+  \sum_{t \in T} n^A_t &\geq \bigl\lceil V / q^A \bigr\rceil
+  \tag{VI5}\\
+  \sum_{t \in T} n^B_t &\geq \bigl\lceil V / q^B \bigr\rceil
+  \tag{VI6}\\
+  \sum_{t \in T} \sigma_{pt} &\geq 1
+  &&\hspace{-1cm}\forall\,p \in P:\ D_p > 0
+  \tag{VI7}\\
+  \Delta_{\mathrm{site}} &\geq |L|\,|K|
+  \tag{VI8}\\
+  \Delta_{\mathrm{fac}} &\geq 1
+  \tag{VI9}\\
+  \Delta_{\mathrm{wh}} &\geq 1
+  \tag{VI10}
+\end{align}
+
+Justifications. (VI1): C23--C24 force $|L||K|$ distinct assembly days
+and C25--C26 make $w_t$ an exact assembly indicator. (VI2)--(VI3): C5
+and C18 evaluated at $t = T_{\max}$, with the deployment variables
+integer. (VI4): C1 summed over $t$, with C2. (VI5)--(VI6): C8 and C12
+summed over $t$; every instance crosses each leg exactly once by C6,
+C7, C15 and C17. (VI7): CS1a--CS1b together with CS2--CS3 charge a setup
+at the first day group $p$ is cut, and C2 requires $D_p > 0$ to be cut.
+(VI8): assembly cannot begin before $S_{\mathrm{site}}$, since a module
+must be on site to be assembled and $L_B \geq 0$; C23--C24 then place
+the last assembly day at least $|L||K|-1$ days later. (VI9)--(VI10): a
+stage span is at least one day.
+
+VI8--VI10 constrain stage-duration variables and are therefore part of
+the timing block: they are deactivated together with C27--C30 whenever
+$F_2$ carries no weight (Assumption~9, as extended in
+Section~1.7).
+
+No stronger generic bound is claimed for $\Delta_{\mathrm{wh}}$ or
+$\Delta_{\mathrm{fac}}$. If site capacity $Q^{\mathrm{st}}$ admits the
+whole structure, every module may legally be pre-positioned on a single
+day, making $\Delta_{\mathrm{wh}} = 1$ attainable; a tighter bound would
+have to reason explicitly about $Q^{\mathrm{st}}$ and is deliberately
+not asserted, since an invalid bound would corrupt every optimality gap
+measured against it.
 
 % ------------------------------------------------------------
 \subsection{Modeling Assumptions, Novelty Tags, and Open Questions}
@@ -1011,7 +1116,7 @@ validated before formulation:
   C29a, C30a) are closed-form equalities pinned by the cumulative
   indicators $\zeta^P_t,\,\zeta^A_t,\,\zeta^B_t$ (C27d),
   independent of the objective. They are correctly computed under
-  every solve mode (F1-only, F2-only, weighted-sum) and never
+  every solve mode (F1-only, F2-only) and never
   require deactivation. Stage \emph{finish} days
   ($F_{\mathrm{fac}},\,F_{\mathrm{wh}}$; C28b, C29b) remain
   one-sided inequalities driven to tightness by minimizing $F_2$;
@@ -1033,6 +1138,35 @@ validated before formulation:
       pinned by the hard equality C30b. These constraints are
       always active regardless of $\alpha^{\mathrm{site}}$.
   \end{itemize}
+
+  \textbf{[MOD-11: extended to the solve mode]}. The rule above is
+  stated per stage weight, but it rests on a premise that a
+  \emph{cost-only} solve violates outright. The activity indicators
+  $u^P_t,u^A_t,u^B_t$ are only one-sidedly linked to activity: C27a--C27c
+  force $u^s_t = 1$ on active days, but nothing forces $u^s_t = 0$ on
+  idle days. That converse is delegated to objective pressure --- under
+  $F_2$, a spurious $u^s_t = 1$ inflates $\sum_t \zeta^s_t$, depresses
+  $S_s$ via C28a/C29a/C30a and so raises $\Delta_s$. When $F_2$ carries
+  no weight at all, that pressure disappears: $u$ becomes a free
+  zero-cost binary, $\zeta$ inherits the arbitrariness through C27d, and
+  the closed-form start equalities of MOD-10 --- correct in themselves ---
+  compose with an arbitrary $\zeta$ to report meaningless values. The
+  one-sided finish bounds C28b/C29b and the terminal $\Gamma$ of C30b
+  float likewise.
+
+  Accordingly, under an $F_1$-only solve the \emph{entire} timing block
+  (C27a--C27d, C28a--C28c, C29a--C29c, C30a--C30c, and VI8--VI10) is
+  deactivated. This is exact, not an approximation: with $u^s_t \equiv 1$
+  each of C27a--C27c reduces to a bound already implied by C1, C8 or C12
+  together with the domain caps on $n^L_t$, $n^A_t$, $n^B_t$, so the
+  projection of the timing block onto the physical variables is the whole
+  physical feasible set. Deactivating it therefore changes neither
+  feasibility nor the optimal value of $F_1$; it removes only bookkeeping
+  whose values were undefined regardless. Stage spans for such a solve
+  are recovered post-solve as derived quantities from the physical
+  decisions $q_{pt}, s^A_{mt}, s^B_{mt}, x_{mkt}$, using exactly the
+  span semantics of C28--C30. Those derived spans are exact in every
+  solve mode and are the values reported and logged throughout.
 
 \end{enumerate}
 
@@ -1072,15 +1206,111 @@ validated before formulation:
   Scopus: part commonality $+$ cutting stock aggregation
   $+$ assembly precedence.
 
-\item \textbf{[NOVEL CANDIDATE]} \emph{Multi-resolution
-  effort-pool surrogate}: the effort-pool formulation (C5, C18)
-  bridges the daily MILP to an hourly DES without timestep
-  restructuring. This is a multi-resolution simulation-optimisation
-  device not commonly formalised in construction logistics
-  literature.
-  Scopus: time aggregation $+$ simulation-based optimisation
-  $+$ multi-resolution.
-
 \end{enumerate}
+
+% ------------------------------------------------------------
+\subsection{Bound Quality and the Limits of Exact Solution}
+\label{sec:bound-quality}
+% ------------------------------------------------------------
+
+% [MOD-11] This section records a methodological finding, not a
+% modelling decision. It exists because the naive reading of the
+% pre-MOD-11 experiments ("the solver cannot close the gap, therefore
+% the problem is intractable") was wrong, and the correction is itself
+% reportable.
+
+A solver's optimality gap is measured against its own LP-based lower
+bound. When that bound is weak, the reported gap overstates the true
+distance from optimality, and additional solving time cannot repair it:
+branch-and-bound cannot recover a relaxation that begins far below the
+provable optimum.
+
+This distinction was material here. Before MOD-11, five-hour CBC runs on
+the smallest dummy instance reported gaps of $37.8\%$ ($F_1$) and
+$80.5\%$ ($F_2$), while the incumbents were in fact within $0.51\%$ and
+$16.1\%$ of bounds derivable by hand from the constraints alone. Roughly
+$99\%$ of the reported $F_1$ gap was relaxation weakness rather than
+suboptimality.
+
+The analytic bounds are therefore reported alongside every solver gap.
+For $F_1$ the bound sums independently valid minima over disjoint priced
+resources --- crane days ($|L||K|$, by C23--C24 with C25--C26), cutting
+setups (one per demanded group, by CS1--CS3 with C2), truck trips on each
+path ($\lceil V/q \rceil$, by C8 and C12), welder- and crew-days (C5 and
+C18 at $t=T_{\max}$), and line-days (C1 with C2) --- to which the
+non-negative holding terms only add. For $F_2$ the bound follows from the
+precedence-forced minimum site span. Both are valid for \emph{any}
+feasible solution, so
+$\text{true gap} \leq (\text{incumbent} - \text{analytic bound}) /
+\text{incumbent}$
+is an honest ceiling on distance from optimality, and the residual
+against the solver's own bound is attributable artifact.
+
+The methodological consequence for the scaling study is that
+time-to-proven-optimality alone is an unreliable measure of intrinsic
+difficulty: it conflates problem hardness with formulation quality. The
+study therefore reports the strengthened and unstrengthened formulations
+side by side, and pairs solve time with the gap remaining at a bounded
+budget, so that the degradation attributed to problem dimension is
+measured after formulation quality has been controlled for.
+
+\paragraph{Residual hardness after strengthening.}
+Strengthening removed the artifact but did not make the problem easy, and
+the distinction matters for how the results are reported. Measured on
+CBC after MOD-11:
+
+\begin{itemize}
+  \item $|M|=3$ (proven optimum demanded, $\text{gap}=0$): $F_1$ proved
+    optimal in $11.8$ s, where the unstrengthened model failed to prove
+    it within $300$ s; $F_2$ proved optimal in $20.7$ s versus $41.1$ s.
+    Optimal values identical under both formulations, as required.
+  \item $|M|=6$ (proven optimum demanded, $600$ s budget): \emph{neither}
+    objective proved optimality. $F_1$ returned $6755.92$ --- a
+    \emph{better} incumbent than the five-hour unstrengthened run
+    ($6784.45$) in one thirtieth of the time, and within $0.09\%$ of the
+    analytic bound $6750$ --- but the remaining fraction of a percent
+    was not closed. $F_2$ returned $7.75$, matching the five-hour run.
+\end{itemize}
+
+The character of the difficulty has therefore changed rather than
+disappeared. Before MOD-11 the obstacle was a bound $52\%$ below the
+incumbent; after MOD-11 the bound is exactly the best value derivable by
+hand, and the obstacle is the search required to close the last fraction
+of a percent --- a plateau of near-cost-equivalent schedules generated by
+the freedom to place activity anywhere in the slack of the horizon. This
+is genuine combinatorial difficulty, not a modelling defect, and it
+appears already at six module types against a real structure of $216$.
+That transition --- proven optimality at three module types, none at six,
+with the relaxation as tight as analysis can make it --- is the
+substantive justification for metaheuristic solution methods in the next
+phase, and it is a claim that survives the obvious reviewer question of
+whether the formulation was tightened first.
+
+\paragraph{Effect on a practical stopping rule.}
+The distinction between a weak bound and a hard problem also determines
+whether a gap tolerance is usable at all. Under the unstrengthened
+formulation a $2\%$ tolerance was unreachable --- the reported gap never
+fell below $37.8\%$ --- so the criterion never fired and the run consumed
+its entire five-hour budget. Under MOD-11, with the same instance and the
+same $2\%$ tolerance, CBC terminated on $F_1$ in $10.3$ s (incumbent
+$6763.42$, within $0.20\%$ of the analytic bound) and on $F_2$ in
+$600.6$ s. A gap tolerance is only a meaningful stopping rule once the
+bound it is measured against is itself meaningful.
+
+\paragraph{Granularity sharpening resolves $F_2$.}
+Each $\Delta_s$ is integer-valued at any integer-feasible point:
+$F_{\mathrm{site}} = \Gamma_{\max(K),\max(L)}$ equals some
+$c_{mk} = \sum_t t\,x_{mkt}$, and each $S_s$ is $T_{\max}+1$ minus a sum
+of binaries. Hence $F_2$ lies on the lattice generated by
+$\alpha^{\mathrm{fac}},\alpha^{\mathrm{wh}},\alpha^{\mathrm{site}}$, of
+spacing $\gcd = 0.25$ under the default weights, and any valid lower
+bound may be rounded up to the next lattice point. The $2\%$ termination
+above certifies $F_2 \geq 0.98 \times 7.75 = 7.595$; the only lattice
+point in $[7.595,\,7.75]$ is $7.75$. Therefore
+$F_2^\star = 7.75$ \emph{exactly} --- the incumbent of the original
+five-hour run was optimal throughout, and its reported $80.5\%$ gap was
+entirely an artifact. The apparent $16.1\%$ residual against the
+analytic bound of Section~1.6 is likewise bound looseness, not
+suboptimality.
 
 \end{document}

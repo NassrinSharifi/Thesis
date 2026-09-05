@@ -14,7 +14,7 @@ The project uses an existing conda environment.
 Location: `D:\My_Python_Projects\Thesis\requirements.txt`
 - Pin major versions only: `numpy>=1.24`, not `numpy==1.24.3`
 - Group packages by purpose with a comment header:
-  `# Simulation`, `# Optimization`, `# Data`, `# Visualization`
+  `# Optimization`, `# Data`, `# Visualization`
 - Never remove existing entries — only append
 
 ---
@@ -23,7 +23,7 @@ Location: `D:\My_Python_Projects\Thesis\requirements.txt`
 
 | Element      | Convention          | Example                      |
 |--------------|---------------------|------------------------------|
-| .py files    | snake_case          | `simulation_model.py`        |
+| .py files    | snake_case          | `gridshell_model.py`         |
 | .ipynb files | number + descriptor | `01_nsga2_baseline.ipynb`    |
 | Classes      | PascalCase          | `ProductionLine`             |
 | Functions    | snake_case          | `calculate_co2_emission()`   |
@@ -48,7 +48,7 @@ import numpy as np
 import pandas as pd
 
 # 3. Local src modules
-from src.simulation_model import FactorySimulation
+from src.gridshell_model import GridshellMILP
 ```
 
 ---

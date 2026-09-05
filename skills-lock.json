@@ -12,12 +12,6 @@
       "sourceType": "github",
       "skillPath": "skills/pyomo/SKILL.md",
       "computedHash": "92210aa0ed344e46f1c68bf3bcd5541aab69e4f8ec107870441dfe457b93b846"
-    },
-    "simpy": {
-      "source": "k-dense-ai/claude-scientific-skills",
-      "sourceType": "github",
-      "skillPath": "skills/simpy/SKILL.md",
-      "computedHash": "2aacd2a8b7ffba2367e05f579f4f6e721209d3c2defc337ba3e2a21cfd9baaa2"
     }
   }
 }
