@@ -25,11 +25,12 @@ Route every new note to a folder. If none fits, `00 Inbox`.
 | `00 Inbox` | Unsorted capture; user empties weekly |
 | `10 Concepts` | Atomic, durable ideas (RCPSP, LP Relaxation, Cutting Planes) — must make sense to a stranger, no thesis-specific detail |
 | `20 Model` | This thesis's model: constraints, decisions, strengthenings. Always cites code or `main.tex` |
-| `30 Literature` | One note per paper; requires a Zotero `citekey` |
+| `30 Literature` | One note per paper, filename = bare Zotero citekey, built from `95 Templates/Paper Note.md`; also holds `Literature Tracker.xlsx` and `Papers.base`. Workflow: `90 Meta/SOP - Paper Workflow.md` |
 | `40 Experiments` | Dated run logs, result interpretation. Filename starts `YYYY-MM-DD` |
 | `50 Writing` | Chapter drafts, outlines, figure plans |
 | `60 Meetings` | Dated supervisor meetings. Filename starts `YYYY-MM-DD` |
-| `90 Meta` | MOCs, templates, conventions |
+| `90 Meta` | MOCs, conventions |
+| `95 Templates` | Note templates for the core Templates plugin, nothing else |
 | `attachments` | Images, exported figures |
 
 **Folder depth stops at one level.** Use links and MOCs for navigation.
@@ -49,6 +50,13 @@ created: YYYY-MM-DD
 Add when applicable: `phase` (1 / 2a / 2b), `status`
 (seed / draft / understood / verified), `citekey`, `repo`, `code_root`,
 `line_refs_valid_at`, `sources`.
+
+⚠️ **Paper notes in `30 Literature` use a different `status`:**
+`to-read` / `reading` / `maybe` / `kept` / `rejected`, matching the Status
+column of `30 Literature/Literature Tracker.xlsx`. Tags and properties for
+paper notes follow `90 Meta/Tag Taxonomy.md` exactly — never invent a tag.
+Never edit the tracker while Excel has it open (check for `~$Literature
+Tracker.xlsx`), and only fill empty cells — never overwrite the user's text.
 
 ---
 
