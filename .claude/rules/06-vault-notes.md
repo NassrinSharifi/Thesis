@@ -33,7 +33,10 @@ Route every new note to a folder. If none fits, `00 Inbox`.
 | `95 Templates` | Note templates for the core Templates plugin, nothing else |
 | `attachments` | Images, exported figures |
 
-**Folder depth stops at one level.** Use links and MOCs for navigation.
+**Folder depth stops at one level** — except `20 Model`, which has one
+subfolder per modelling approach: `MILP (Pyomo)` and `CP (OR-Tools)`.
+`Decision Log.md` stays at the top of `20 Model` because it covers both.
+Use links and MOCs for navigation.
 
 ---
 
