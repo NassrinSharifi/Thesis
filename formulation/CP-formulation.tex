@@ -1,0 +1,851 @@
+\documentclass[12pt, a4paper]{article}
+
+% ── Packages ────────────────────────────────────────────────────────
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[hidelinks, hypertexnames=false]{hyperref}
+\usepackage{cleveref}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+
+% ── Custom Commands ──────────────────────────────────────────────────
+\newcommand{\set}[1]{\mathcal{#1}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\obj}[1]{\text{(Obj.#1)}}
+\newcommand{\con}[1]{\text{(CP#1)}}
+% ADDED in this file only:
+%   \code - inline identifier, \file - file path,
+%   \why  - the short plain-language explanation above each constraint
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\why}[1]{\par\medskip\noindent\textit{#1}\par\nopagebreak}
+\newcommand{\cumul}{\textsc{Cumulative}}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+
+% ── Document ─────────────────────────────────────────────────────────
+\begin{document}
+
+\title{Constraint-Programming Formulation:\\
+       Bi-Objective Scheduling of Prefabricated\\
+       Steel Gridshell Construction\\[4pt]
+       \large Phase 3 --- CP-SAT model, revision 2}
+\author{}
+\date{\today}
+\maketitle
+
+\begin{abstract}
+\noindent
+One constraint-programming model of the gridshell construction supply
+chain, written for \code{ortools.sat.python.cp\_model} (CP-SAT) and
+intended for the $216$-module case study. Effort is tight per day: a
+day's work needs that day's workers. Each module instance carries four
+integer event days; time spent in storage is an interval between two
+events. Storage capacity and worker capacity are stated with
+\cumul{}, so no per-day inventory variable exists anywhere in the model
+and holding cost is a linear function of interval lengths.
+\end{abstract}
+
+\tableofcontents
+
+% ====================================================================
+\section{Decisions Resolved in Review}
+% ====================================================================
+
+\begin{longtable}{p{0.9cm} p{5.2cm} p{8.2cm}}
+\toprule
+\textbf{\#} & \textbf{Topic} & \textbf{Resolution in this model} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Topic} & \textbf{Resolution in this model} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+D1 & Site start & First arrival on site:
+  $S_{\mathrm{site}} = \min_a(d^{\mathrm{B}}_a + L_B)$. \\[3pt]
+D2 & Inter-level gap & Parameter $\delta^{\mathrm{lev}}$, used only
+  between consecutive levels \eqref{eq:level}. The inter-slice gap is a
+  separate parameter $\delta^{\mathrm{sl}}$. \\[3pt]
+D3 & Slices & Sequential by default; the switch $\phi \in \{0,1\}$
+  activates \eqref{eq:slice}. \\[3pt]
+D4 & Horizon & $T_{\max}$ is set manually. \\[3pt]
+D5 & Factory finished-module buffer & Capacity $Q^{\mathrm{fm}}$, no
+  holding cost \eqref{eq:capfm}. \\[3pt]
+D6 & Welder payment & Paid only for days on which modules are welded;
+  cutting days create no welder demand \eqref{eq:welders}. \\[3pt]
+D7 & Crane & Charged for the whole site duration,
+  $c^{\mathrm{cr}}\Delta_{\mathrm{site}}$. \\[3pt]
+D8 & Setup cost & Defined in \Cref{sec:setup}. \\[3pt]
+D9 & Pareto front & \Cref{sec:protocol}. \\[3pt]
+D10 & Redundant globals & Removed. \\[3pt]
+D11 & Capacities & All set manually; none is derived from the data. \\[3pt]
+D12 & Data & Real data permitted; small dummy instances are run first. \\
+\end{longtable}
+
+% ====================================================================
+\section{Unit System and Integer Arithmetic}
+\label{sec:units}
+% ====================================================================
+
+CP-SAT accepts integer coefficients only. All data are converted once,
+before the model is built.
+
+\begin{longtable}{p{2.8cm} p{3.6cm} p{7.4cm}}
+\toprule
+\textbf{Quantity} & \textbf{Unit} & \textbf{Note} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Time    & day & Every event variable is a day index. \\[3pt]
+Volume  & cm$^3$ & Converted from mm$^3$. \\[3pt]
+Money   & micro-EUR ($\mu$EUR) & A holding rate of $5$ EUR m$^{-3}$
+  day$^{-1}$ is exactly $5$ $\mu$EUR cm$^{-3}$ day$^{-1}$. \\[3pt]
+Effort  & milli-person-day (mpd) & $0.125$ person-day $= 125$ mpd. \\[3pt]
+Weights & $1/100$ & $0.25 \to 25$, $1 \to 100$. \\
+\end{longtable}
+
+\paragraph{Rounding.}
+Cost, effort and weight parameters are exactly integral in these units
+and are checked to be so. Volumes are not: the smallest real plate is
+about $79$ cm$^3$, so rounding moves it by up to $0.3\%$. Every
+rounding therefore goes in the direction that makes the integer model a
+\emph{restriction} of the exact one, so any schedule it returns is
+genuinely feasible:
+\begin{itemize}
+  \item item volumes are rounded \textbf{up} in capacities and holding
+    cost ($\bar v$);
+  \item item volumes are rounded \textbf{down} in minimum truck loads
+    ($\underline v$);
+  \item capacities $q^A,q^B,Q^{\mathrm{fac}},Q^{\mathrm{fm}},
+    Q^{\mathrm{wh}},Q^{\mathrm{st}}$ are rounded down, and minimum loads
+    $\mu^A,\mu^B$ up.
+\end{itemize}
+The error is at most $1$ cm$^3$ per item. Summed over all $1{,}728$
+plates held for $90$ days this is below $1$ EUR.
+
+% ====================================================================
+\section{Formulation}
+% ====================================================================
+
+\subsection{Sets and Indices}
+
+\begin{longtable}{p{4.2cm} p{8.0cm} p{1.6cm}}
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Unit} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Unit} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$t \in \set{T} = \{1,\ldots,T_{\max}\}$
+  & Day & [day] \\[4pt]
+$m \in \set{M}$
+  & Module type; $\abs{\set{M}}=216$ in the case study & $[-]$ \\[4pt]
+$k \in \set{K}$
+  & Slice; $\abs{\set{K}}=2$ & $[-]$ \\[4pt]
+$a = (m,k) \in \set{A} = \set{M}\times\set{K}$
+  & Physical module instance; $\abs{\set{A}}=432$. $m(a)$ is its type
+  & $[-]$ \\[4pt]
+$p \in \set{P}$
+  & Plate group (plates of identical area); $\abs{\set{P}}=237$ & $[-]$ \\[4pt]
+$\set{U} = \{(a,p) : r_{m(a),p}=1\}$
+  & Plate requirements: one element for each plate that an instance
+    needs; $\abs{\set{U}}=1{,}728$ & $[-]$ \\[4pt]
+$\set{A}_p = \{a : (a,p)\in\set{U}\}$
+  & Instances that use a plate of group $p$; $\abs{\set{A}_p}=D_p$
+  & $[-]$ \\[4pt]
+$b \in \set{B}_p = \{1,\ldots,D_p\}$
+  & Cutting campaign of group $p$, in day order. A group of $D_p$ plates
+    can be cut on at most $D_p$ different days & $[-]$ \\[4pt]
+$\ell \in \set{L}$
+  & Installation level, $\ell_{\min}=\min\set{L}$,
+    $\ell_{\max}=\max\set{L}$ & $[-]$ \\[4pt]
+$\set{M}_\ell \subseteq \set{M}$
+  & Module types at level $\ell$; a partition of $\set{M}$ & $[-]$ \\[4pt]
+$s \in \{\mathrm{fac,wh,site}\}$
+  & Logistics stage & $[-]$ \\
+\end{longtable}
+
+\subsection{Parameters}
+
+All values are integers in the units of \Cref{sec:units}. All are set
+manually; none is hardcoded in the model.
+
+\begin{longtable}{p{3.0cm} p{8.6cm} p{2.2cm}}
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Unit} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Unit} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{l}{\textit{Structural (from the data file)}} \\[3pt]
+$r_{mp} \in \{0,1\}$
+  & $1$ if module type $m$ requires a plate of group $p$;
+    $\sum_p r_{mp}=4$ & $[-]$ binary \\[4pt]
+$D_p$
+  & Plates of group $p$ in the structure;
+    $D_p = \sum_m r_{mp}\abs{\set{K}}$ & $[-]$ \\[4pt]
+$\bar v^{\mathrm{mod}}_m$, $\underline v^{\mathrm{mod}}_m$
+  & Volume of one module, rounded up / down & [cm$^3$] \\[4pt]
+$\bar v^{\mathrm{pl}}_p$
+  & Volume of one plate, rounded up & [cm$^3$] \\[4pt]
+\multicolumn{3}{l}{\textit{Factory}} \\[3pt]
+$\kappa$, $\bar{L}$
+  & Cutting capacity per line; maximum active lines
+  & [plates day$^{-1}$], $[-]$ \\[4pt]
+$Q^{\mathrm{fac}}$
+  & Cut-plate storage capacity, end of day & [cm$^3$] \\[4pt]
+$Q^{\mathrm{fm}}$
+  & Finished-module buffer capacity at the factory, end of day
+  & [cm$^3$] \\[4pt]
+$e^{\mathrm{fac}}$, $\bar{W}$
+  & Welding effort per module; maximum welders per day
+  & [mpd], $[-]$ \\[4pt]
+\multicolumn{3}{l}{\textit{Transport and storage}} \\[3pt]
+$q^A,q^B$
+  & Truck volume capacity on Path A / B & [cm$^3$] \\[4pt]
+$\mu^A,\mu^B$
+  & Minimum load per dispatched truck, in aggregate
+    \textbf{[ASSUMPTION]} & [cm$^3$] \\[4pt]
+$\bar{N}^A,\bar{N}^B$
+  & Maximum trucks per day & $[-]$ \\[4pt]
+$L_A,L_B$
+  & Transport lead time, $\in \mathbb{Z}_{\ge 0}$ & [day] \\[4pt]
+$Q^{\mathrm{wh}},Q^{\mathrm{st}}$
+  & Warehouse and site storage capacity, end of day & [cm$^3$] \\[4pt]
+\multicolumn{3}{l}{\textit{Site}} \\[3pt]
+$e^{\mathrm{site}}$, $\bar{C}$
+  & Assembly effort per instance; maximum crew per day
+  & [mpd], $[-]$ \\[4pt]
+$\delta^{\mathrm{lev}}$
+  & Minimum gap from the last assembly of a level to the first assembly
+    of the next level of the same slice; default $1$ & [day] \\[4pt]
+$\delta^{\mathrm{sl}}$
+  & Minimum gap from the end of one slice to the start of the next;
+    default $1$ & [day] \\[4pt]
+$\phi \in \{0,1\}$
+  & $1$: slices are assembled sequentially (default). $0$: concurrently
+  & $[-]$ binary \\[4pt]
+\multicolumn{3}{l}{\textit{Costs and weights}} \\[3pt]
+$c^L,c^W,c^C$
+  & Line-day, welder-day, crew-day cost & [$\mu$EUR] \\[4pt]
+$c^A,c^B$
+  & Truck trip cost on Path A / B & [$\mu$EUR] \\[4pt]
+$c^{\mathrm{cr}}$
+  & Crane cost per day of site duration & [$\mu$EUR day$^{-1}$] \\[4pt]
+$c^{su}$
+  & Cost of one setup (\Cref{sec:setup}) \textbf{[ASSUMPTION]}
+  & [$\mu$EUR] \\[4pt]
+$h^{\mathrm{pl}},h^{\mathrm{wh}},h^{\mathrm{st}}$
+  & Holding cost at factory plate store, warehouse, site
+  & [$\mu$EUR cm$^{-3}$ day$^{-1}$] \\[4pt]
+$\alpha^{\mathrm{fac}},\alpha^{\mathrm{wh}},\alpha^{\mathrm{site}}$
+  & Stage duration weights, in hundredths & $[-]$ \\[4pt]
+\multicolumn{3}{l}{\textit{Horizon}} \\[3pt]
+$T_{\max}$
+  & Planning horizon, set manually & [day] \\
+\end{longtable}
+
+\subsection{Decision Variables}
+
+\begin{longtable}{p{2.5cm} p{6.5cm} p{3.1cm} p{1.5cm}}
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Domain} & \textbf{Unit} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Notation} & \textbf{Definition} & \textbf{Domain} & \textbf{Unit} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{l}{\textit{Event days}} \\[3pt]
+$c_{ap}$
+  & Day the plate of group $p$ for instance $a$ is cut
+  & $\mathbb{Z} \cap [1,T_{\max}]$ & [day] \\[4pt]
+$d^{\mathrm{F}}_a$
+  & Day instance $a$ is welded and completed at the factory
+  & $\mathbb{Z} \cap [1,T_{\max}]$ & [day] \\[4pt]
+$d^{\mathrm{A}}_a$, $d^{\mathrm{B}}_a$
+  & Day $a$ is dispatched on Path A / Path B
+  & $\mathbb{Z} \cap [1,T_{\max}]$ & [day] \\[4pt]
+$d^{\mathrm{S}}_a$
+  & Day $a$ is assembled on site
+  & $\mathbb{Z} \cap [1,T_{\max}]$ & [day] \\[4pt]
+\multicolumn{4}{l}{\textit{Time in storage}} \\[3pt]
+$\lambda^{\mathrm{pl}}_{ap}$
+  & Days the plate waits in the cut-plate store
+  & $\mathbb{Z} \cap [0,T_{\max}]$ & [day] \\[4pt]
+$\lambda^{\mathrm{fm}}_{a},\lambda^{\mathrm{wh}}_{a},\lambda^{\mathrm{st}}_{a}$
+  & Days $a$ waits in the factory buffer, warehouse, site store
+  & $\mathbb{Z} \cap [0,T_{\max}]$ & [day] \\[4pt]
+\multicolumn{4}{l}{\textit{Cutting campaigns}} \\[3pt]
+$\beta_{pb}$
+  & Day of campaign $b$ of group $p$
+  & $\mathbb{Z} \cap [1,T_{\max}]$ & [day] \\[4pt]
+$\rho_{pb}$
+  & $1$ iff campaign $b$ of group $p$ is used
+  & $\{0,1\}$ & $[-]$ binary \\[4pt]
+$x_{apb}$
+  & $1$ iff the plate of $(a,p)$ is cut in campaign $b$
+  & $\{0,1\}$ & $[-]$ binary \\[4pt]
+$\xi_{pb}$
+  & $1$ iff campaign $b$ runs on the day right after campaign $b-1$,
+    $b\ge 2$, so it needs no new setup
+  & $\{0,1\}$ & $[-]$ binary \\[4pt]
+\multicolumn{4}{l}{\textit{Trucks}} \\[3pt]
+$\chi^{\mathrm{A}}_{at},\chi^{\mathrm{B}}_{at}$
+  & $1$ iff $a$ is dispatched on Path A / B on day $t$
+  & $\{0,1\}$ & $[-]$ binary \\[4pt]
+$n^{A}_t,n^{B}_t$
+  & Trucks dispatched on day $t$
+  & $\mathbb{Z} \cap [0,\bar{N}^{A/B}]$ & $[-]$ \\[4pt]
+\multicolumn{4}{l}{\textit{Daily resources}} \\[3pt]
+$n^{L}_t$
+  & Active production lines on day $t$
+  & $\mathbb{Z} \cap [0,\bar{L}]$ & $[-]$ \\[4pt]
+$g^{W}_t$, $g^{C}_t$
+  & Welders / assembly crew paid on day $t$
+  & $\mathbb{Z} \cap [0,\bar{W}]$, $[0,\bar{C}]$ & $[-]$ \\[4pt]
+\multicolumn{4}{l}{\textit{Timing}} \\[3pt]
+$\Gamma_{k\ell}$
+  & Last assembly day at level $\ell$ of slice $k$
+  & $\mathbb{Z} \cap [1,T_{\max}]$ & [day] \\[4pt]
+$S_s,F_s,\Delta_s$
+  & Start day, end day, duration of stage $s$
+  & $\mathbb{Z} \cap [1,T_{\max}]$ & [day] \\
+\end{longtable}
+
+\paragraph{Notation.}
+$\langle u, \lambda \rangle$ is the interval that starts on day $u$ and
+lasts $\lambda$ days, covering days $u,\ldots,u+\lambda-1$. A length of
+$0$ covers no day. $\cumul(\{\langle u_i,\lambda_i\rangle : w_i\},\,R)$
+requires, for every day $t$,
+$\sum_{i \,:\, t \in \langle u_i,\lambda_i\rangle} w_i \le R$.
+
+\subsection{Objective Functions}
+
+Both are minimised as integers. $F_1$ is in $\mu$EUR, $F_2$ in hundredths
+of a day; reported values are divided by $10^{6}$ and $100$.
+
+\why{Total cost: lines, welders, trucks, crew, crane for the whole site
+duration, holding, setups. Holding is volume times days waited.}
+\begin{align}
+\min\ F_1 =\;
+  & \sum_{t} \bigl(c^{L} n^{L}_t + c^{W} g^{W}_t
+      + c^{A} n^{A}_t + c^{B} n^{B}_t + c^{C} g^{C}_t\bigr)
+    + c^{\mathrm{cr}}\Delta_{\mathrm{site}}
+  \nonumber\\
+  &+ h^{\mathrm{pl}}\!\!\sum_{(a,p)\in\set{U}}\!\!
+       \bar v^{\mathrm{pl}}_p \lambda^{\mathrm{pl}}_{ap}
+   + \sum_{a \in \set{A}} \bar v^{\mathrm{mod}}_{m(a)}
+       \bigl(h^{\mathrm{wh}}\lambda^{\mathrm{wh}}_a
+           + h^{\mathrm{st}}\lambda^{\mathrm{st}}_a\bigr)
+   + c^{su}\sum_{p \in \set{P}}\Bigl(\sum_{b \in \set{B}_p}\rho_{pb}
+       - \sum_{b \in \set{B}_p,\, b\ge 2}\xi_{pb}\Bigr)
+\tag{Obj.1}\label{eq:obj1}
+\end{align}
+
+\why{Weighted sum of the three stage durations.}
+\begin{equation}
+\min\ F_2 =
+  \alpha^{\mathrm{fac}}\Delta_{\mathrm{fac}}
+  + \alpha^{\mathrm{wh}}\Delta_{\mathrm{wh}}
+  + \alpha^{\mathrm{site}}\Delta_{\mathrm{site}}
+\tag{Obj.2}\label{eq:obj2}
+\end{equation}
+
+\subsection{Constraints}
+
+\subsubsection*{Supply chain of one instance}
+
+Each constraint below is one CP-SAT interval variable. Requiring
+$\lambda \ge 0$ also states the precedence, so no separate precedence
+constraint is needed.
+
+\why{[CP1] A plate is cut no later than the day its module is welded; it
+waits $\lambda^{\mathrm{pl}}$ days in the plate store.}
+\begin{equation}
+  c_{ap} + \lambda^{\mathrm{pl}}_{ap} = d^{\mathrm{F}}_a
+  \qquad \forall\,(a,p) \in \set{U}
+  \tag{CP1}\label{eq:cp1}
+\end{equation}
+
+\why{[CP2] A finished module waits in the factory buffer until its
+Path-A dispatch; same day is allowed.}
+\begin{equation}
+  d^{\mathrm{F}}_a + \lambda^{\mathrm{fm}}_{a} = d^{\mathrm{A}}_a
+  \qquad \forall\,a \in \set{A}
+  \tag{CP2}\label{eq:cp2}
+\end{equation}
+
+\why{[CP3] A module reaches the warehouse $L_A$ days after dispatch and
+waits there until its Path-B dispatch.}
+\begin{equation}
+  d^{\mathrm{A}}_a + L_A + \lambda^{\mathrm{wh}}_{a} = d^{\mathrm{B}}_a
+  \qquad \forall\,a \in \set{A}
+  \tag{CP3}\label{eq:cp3}
+\end{equation}
+
+\why{[CP4] A module reaches the site $L_B$ days after dispatch and waits
+there until it is assembled.}
+\begin{equation}
+  d^{\mathrm{B}}_a + L_B + \lambda^{\mathrm{st}}_{a} = d^{\mathrm{S}}_a
+  \qquad \forall\,a \in \set{A}
+  \tag{CP4}\label{eq:cp4}
+\end{equation}
+
+\subsubsection*{Storage capacity}
+
+An item occupies a store from the day it arrives up to, but not
+including, the day it leaves. That is exactly the end-of-day inventory
+convention, so the level at the end of day $t$ is the sum over intervals
+covering $t$ (\Cref{prop:store}).
+
+\why{[CP5] Cut plates waiting at the end of any day fit in the plate
+store.}
+\begin{equation}
+  \cumul\bigl(\{\langle c_{ap},\lambda^{\mathrm{pl}}_{ap}\rangle :
+    \bar v^{\mathrm{pl}}_p\}_{(a,p)\in\set{U}},\; Q^{\mathrm{fac}}\bigr)
+  \tag{CP5}\label{eq:capfac}
+\end{equation}
+
+\why{[CP6] Finished modules waiting at the factory fit in the buffer. No
+holding cost is charged; a small $Q^{\mathrm{fm}}$ forces modules to
+leave quickly.}
+\begin{equation}
+  \cumul\bigl(\{\langle d^{\mathrm{F}}_{a},\lambda^{\mathrm{fm}}_{a}\rangle :
+    \bar v^{\mathrm{mod}}_{m(a)}\}_{a\in\set{A}},\; Q^{\mathrm{fm}}\bigr)
+  \tag{CP6}\label{eq:capfm}
+\end{equation}
+
+\why{[CP7] Modules waiting at the warehouse fit in it.}
+\begin{equation}
+  \cumul\bigl(\{\langle d^{\mathrm{A}}_{a}+L_A,\lambda^{\mathrm{wh}}_{a}\rangle :
+    \bar v^{\mathrm{mod}}_{m(a)}\}_{a\in\set{A}},\; Q^{\mathrm{wh}}\bigr)
+  \tag{CP7}\label{eq:capwh}
+\end{equation}
+
+\why{[CP8] Modules waiting on site fit in the site store.}
+\begin{equation}
+  \cumul\bigl(\{\langle d^{\mathrm{B}}_{a}+L_B,\lambda^{\mathrm{st}}_{a}\rangle :
+    \bar v^{\mathrm{mod}}_{m(a)}\}_{a\in\set{A}},\; Q^{\mathrm{st}}\bigr)
+  \tag{CP8}\label{eq:capst}
+\end{equation}
+
+\subsubsection*{Daily labour and lines}
+
+Each task below lasts one day. The number of workers or lines is chosen
+per day, while \cumul{} takes one capacity. The standard device is a
+fixed one-day pseudo-task on each day that consumes the capacity
+\emph{not} hired that day. Each constraint is then equivalent to the
+per-day inequality written beside it. Workers are integer, so a day's
+work needing $1.25$ persons pays for $2$.
+
+\why{[CP9] Plates cut on day $t$ cannot exceed the capacity of the lines
+active that day, that is, $\#\{(a,p) : c_{ap}=t\} \le \kappa\, n^L_t$.}
+\begin{equation}
+  \cumul\bigl(\{\langle c_{ap},1\rangle : 1\}_{\set{U}}
+    \cup \{\langle t,1\rangle : \kappa(\bar L - n^L_t)\}_{\set{T}},\;
+    \kappa\bar L\bigr)
+  \tag{CP9}\label{eq:lines}
+\end{equation}
+
+\why{[CP10] Welding done on day $t$ needs that day's welders. Only module
+welding appears here, so a day with cutting and no welding costs no
+welder.}
+\begin{equation}
+  \cumul\bigl(\{\langle d^{\mathrm{F}}_{a},1\rangle : e^{\mathrm{fac}}\}_{\set{A}}
+    \cup \{\langle t,1\rangle : 1000(\bar W - g^W_t)\}_{\set{T}},\;
+    1000\bar W\bigr)
+  \tag{CP10}\label{eq:welders}
+\end{equation}
+
+\why{[CP11] Assembly done on day $t$ needs that day's crew.}
+\begin{equation}
+  \cumul\bigl(\{\langle d^{\mathrm{S}}_{a},1\rangle : e^{\mathrm{site}}\}_{\set{A}}
+    \cup \{\langle t,1\rangle : 1000(\bar C - g^C_t)\}_{\set{T}},\;
+    1000\bar C\bigr)
+  \tag{CP11}\label{eq:crew}
+\end{equation}
+
+\subsubsection*{Trucks}
+
+A truck needs a \emph{minimum} daily load, which \cumul{} cannot express,
+so only the trucks use one boolean per instance per day.
+
+\why{[CP12] $\chi^{e}_{at}$ is true exactly when instance $a$ is
+dispatched on day $t$ (one \code{add\_map\_domain} call per instance and
+path).}
+\begin{equation}
+  \chi^{e}_{at} = 1 \iff d^{e}_a = t
+  \qquad \forall\,a \in \set{A},\; t \in \set{T},\; e \in \{\mathrm{A,B}\}
+  \tag{CP12}\label{eq:map}
+\end{equation}
+
+\why{[CP13]--[CP14] The volume dispatched on a day fits in that day's
+trucks, and averages at least the minimum load per truck.}
+\begin{align}
+  \mu^{A} n^{A}_t \;\le\;
+    \sum_{a}\underline v^{\mathrm{mod}}_{m(a)}\chi^{\mathrm{A}}_{at},
+  \qquad
+  \sum_{a}\bar v^{\mathrm{mod}}_{m(a)}\chi^{\mathrm{A}}_{at}
+    \;&\le\; q^{A} n^{A}_t
+    &&\forall\,t \in \set{T} \tag{CP13}\label{eq:trucka}\\
+  \mu^{B} n^{B}_t \;\le\;
+    \sum_{a}\underline v^{\mathrm{mod}}_{m(a)}\chi^{\mathrm{B}}_{at},
+  \qquad
+  \sum_{a}\bar v^{\mathrm{mod}}_{m(a)}\chi^{\mathrm{B}}_{at}
+    \;&\le\; q^{B} n^{B}_t
+    &&\forall\,t \in \set{T} \tag{CP14}\label{eq:truckb}
+\end{align}
+
+\subsubsection*{Cutting campaigns and setups}
+\label{sec:setup}
+
+\paragraph{What a setup is.}
+Preparing the cutting floor for a plate group costs $c^{su}$. As in
+\file{main.tex} (CS1--CS3), one setup is charged each time a group goes
+from idle to active: cutting on consecutive days is one setup, and an
+idle day followed by more cutting is a new setup. Example: a group cut on
+days $3$, $4$ and $9$ has three campaigns and two setups, because $4$
+follows $3$ directly.
+
+\paragraph{Representation.}
+Plates in a group are identical, so only the \emph{days} on which a group
+is cut matter. Campaign $b$ is the $b$-th such day. A group of $D_p$
+plates has at most $D_p$ campaigns, so \Cref{prop:camp} shows nothing is
+lost. This replaces the day-indexed $q_{pt}$, $z_{pt}$, $\sigma_{pt}$ and
+$I^{\mathrm{pl}}_{pt}$.
+
+\why{[CP15] Every required plate is cut in exactly one campaign.}
+\begin{equation}
+  \sum_{b \in \set{B}_p} x_{apb} = 1
+  \qquad \forall\,(a,p) \in \set{U}
+  \tag{CP15}\label{eq:assign}
+\end{equation}
+
+\why{[CP16] A plate assigned to a campaign is cut on that campaign's
+day, and that campaign must be in use.}
+\begin{equation}
+  x_{apb} = 1 \;\Longrightarrow\; c_{ap} = \beta_{pb}
+  \;\wedge\; \rho_{pb} = 1
+  \qquad \forall\,(a,p) \in \set{U},\; b \in \set{B}_p
+  \tag{CP16}\label{eq:link}
+\end{equation}
+
+\why{[CP17] A campaign in use cuts at least one plate; an empty campaign
+cannot bridge two days and hide a setup.}
+\begin{equation}
+  \rho_{pb} \le \sum_{a \in \set{A}_p} x_{apb}
+  \qquad \forall\,p \in \set{P},\; b \in \set{B}_p
+  \tag{CP17}\label{eq:nonempty}
+\end{equation}
+
+\why{[CP18] Campaigns are used in order, starting with the first.}
+\begin{equation}
+  \rho_{p1} = 1, \qquad \rho_{p,b} \le \rho_{p,b-1}
+  \qquad \forall\,p \in \set{P},\; b \in \set{B}_p,\; b \ge 2
+  \tag{CP18}\label{eq:order}
+\end{equation}
+
+\why{[CP19] Campaigns in use are on strictly increasing days. An unused
+campaign is parked on $T_{\max}$, so it has no free value for the solver
+to enumerate.}
+\begin{equation}
+  \rho_{pb}=1 \Rightarrow \beta_{pb} \ge \beta_{p,b-1}+1,
+  \qquad
+  \rho_{pb}=0 \Rightarrow \beta_{pb} = T_{\max}
+  \qquad \forall\,p \in \set{P},\; b \in \set{B}_p,\; b \ge 2
+  \tag{CP19}\label{eq:days}
+\end{equation}
+
+\why{[CP20] A campaign may waive its setup only if it is in use and falls
+on the day right after the previous campaign.}
+\begin{equation}
+  \xi_{pb}=1 \;\Longrightarrow\; \rho_{pb}=1 \;\wedge\;
+    \beta_{pb} = \beta_{p,b-1}+1
+  \qquad \forall\,p \in \set{P},\; b \in \set{B}_p,\; b \ge 2
+  \tag{CP20}\label{eq:adj}
+\end{equation}
+
+\subsubsection*{On-site assembly}
+
+\why{[CP21] $\Gamma_{k\ell}$ is the last assembly day of level $\ell$ in
+slice $k$.}
+\begin{equation}
+  \Gamma_{k\ell} = \max_{m \in \set{M}_\ell} d^{\mathrm{S}}_{(m,k)}
+  \qquad \forall\,k \in \set{K},\;\ell \in \set{L}
+  \tag{CP21}\label{eq:gamma}
+\end{equation}
+
+\why{[CP22] A level starts only after the whole level below it, in the
+same slice, is finished, plus the inter-level gap.}
+\begin{equation}
+  d^{\mathrm{S}}_{(m,k)} \ge \Gamma_{k,\ell-1} + \delta^{\mathrm{lev}}
+  \qquad \forall\,k \in \set{K},\;
+           \ell \in \set{L}\setminus\{\ell_{\min}\},\;
+           m \in \set{M}_\ell
+  \tag{CP22}\label{eq:level}
+\end{equation}
+
+\why{[CP23] Only if $\phi=1$: a slice starts after the previous slice is
+completely finished. Stating it on the lowest level suffices, since
+\eqref{eq:level} pushes the upper levels later.}
+\begin{equation}
+  \phi = 1:\quad
+  d^{\mathrm{S}}_{(m,k)} \ge \Gamma_{k-1,\ell_{\max}} + \delta^{\mathrm{sl}}
+  \qquad \forall\,m \in \set{M}_{\ell_{\min}},\;k \in \set{K},\;k > \min\set{K}
+  \tag{CP23}\label{eq:slice}
+\end{equation}
+
+\why{[CP24] Only if $\phi=0$: the two slices are then interchangeable, so
+slice $k-1$ is labelled the one finishing first. This removes mirror
+copies of every schedule and excludes no solution.}
+\begin{equation}
+  \phi = 0:\quad
+  \Gamma_{k-1,\ell_{\max}} \le \Gamma_{k,\ell_{\max}}
+  \qquad \forall\,k \in \set{K},\;k > \min\set{K}
+  \tag{CP24}\label{eq:slicesym}
+\end{equation}
+
+\subsubsection*{Stage spans}
+
+\why{[CP25] The project starts on day $1$: the earliest plate cut is on
+day $1$. Sliding a whole schedule earlier changes neither objective
+(\Cref{prop:shift}), so this only removes identical shifted copies. It
+also defines the factory start, since cutting is the first activity.}
+\begin{equation}
+  S_{\mathrm{fac}} = \min_{p \in \set{P}} \beta_{p1} = 1
+  \tag{CP25}\label{eq:anchor}
+\end{equation}
+
+\why{[CP26] Each stage runs from its first event to its last event. Every
+minimum and maximum is an exact equality, valid under either objective.
+Durations count both end days.}
+\begin{align}
+  F_{\mathrm{fac}}  &= \max_{a} d^{\mathrm{A}}_a,
+    & \Delta_{\mathrm{fac}}  &= F_{\mathrm{fac}} - S_{\mathrm{fac}} + 1
+  \tag{CP26a}\label{eq:spanfac}\\
+  S_{\mathrm{wh}}   &= \min_{a} d^{\mathrm{A}}_a + L_A,
+    \quad F_{\mathrm{wh}} = \max_{a} d^{\mathrm{B}}_a,
+    & \Delta_{\mathrm{wh}} &= F_{\mathrm{wh}} - S_{\mathrm{wh}} + 1
+  \tag{CP26b}\label{eq:spanwh}\\
+  S_{\mathrm{site}} &= \min_{a} d^{\mathrm{B}}_a + L_B,
+    \quad F_{\mathrm{site}} = \max_{a} d^{\mathrm{S}}_a,
+    & \Delta_{\mathrm{site}} &= F_{\mathrm{site}} - S_{\mathrm{site}} + 1
+  \tag{CP26c}\label{eq:spansite}
+\end{align}
+
+% ====================================================================
+\section{Properties}
+\label{sec:props}
+% ====================================================================
+
+\begin{proposition}[Storage as intervals]
+\label{prop:store}
+For any store with arrival days $\mathrm{in}_j$ and departure days
+$\mathrm{out}_j \ge \mathrm{in}_j$, starting empty, the end-of-day level
+equals the total weight of the intervals
+$\langle\mathrm{in}_j,\mathrm{out}_j-\mathrm{in}_j\rangle$ covering $t$,
+and the total holding is $\sum_t I_t = \sum_j w_j(\mathrm{out}_j -
+\mathrm{in}_j)$.
+\end{proposition}
+
+\begin{proof}
+Item $j$ is in the store at the end of day $t$ iff
+$\mathrm{in}_j \le t < \mathrm{out}_j$, which is the set of days its
+interval covers; an item arriving and leaving on one day covers none.
+Summing the weights over items gives the level. Summing over $t$, item
+$j$ contributes $w_j$ for each of its $\mathrm{out}_j-\mathrm{in}_j$
+days.
+\end{proof}
+
+Hence \eqref{eq:capfac}--\eqref{eq:capst} are exact end-of-day capacities
+and the holding terms of \eqref{eq:obj1} are exact. Per-type inventory
+variables are unnecessary: non-negativity is $\lambda \ge 0$.
+
+\begin{proposition}[Campaigns lose nothing]
+\label{prop:camp}
+Let a plate group be cut in integer amounts $q_t \ge 0$ with
+$\sum_t q_t = D_p$ and with plates never withdrawn before they are cut.
+Then a solution of \eqref{eq:assign}--\eqref{eq:adj} exists with the same
+daily cut quantities, the same plate inventory on every day, and the same
+number of idle-to-active transitions.
+\end{proposition}
+
+\begin{proof}
+At most $D_p$ days have $q_t \ge 1$, since each cuts at least one plate.
+Let $t_1 < \cdots < t_r$ be those days and set $\beta_{pb}=t_b$ and
+$\rho_{pb}=1$ for $b \le r$. Sort the instances of $\set{A}_p$ by
+completion day and assign them to plates in cutting order. Plates never
+being withdrawn early means the $j$-th plate cut is no later than the
+$j$-th withdrawal, so \eqref{eq:cp1} holds. Every campaign receives
+$q_{t_b} \ge 1$ plates, so \eqref{eq:nonempty} holds. Setting
+$\xi_{pb}=1$ exactly when $t_b = t_{b-1}+1$, the charge
+$r - \sum_{b\ge 2}\xi_{pb}$ counts the runs of consecutive active days,
+which is the number of idle-to-active transitions. The inventory is
+unchanged by \Cref{prop:store}, which does not depend on how plates are
+paired with consumers. The converse is immediate by setting
+$q_t = \sum_{a,b \,:\, \beta_{pb}=t} x_{apb}$.
+\end{proof}
+
+\begin{proposition}[Shift invariance]
+\label{prop:shift}
+Moving every event of a feasible schedule by the same number of days
+keeps it feasible (if it stays within $\set{T}$) and changes neither
+objective. Hence some optimal schedule satisfies \eqref{eq:anchor}.
+\end{proposition}
+
+\begin{proof}
+Constraints \eqref{eq:cp1}--\eqref{eq:cp4}, \eqref{eq:level} and
+\eqref{eq:slice} involve only differences of days. The capacity
+constraints hold day by day and their profiles shift together. Each
+objective term is a sum over a shifted profile, a storage length, a
+count of campaigns, or a difference of a max and a min. Every event
+occurs no earlier than some plate cut, by
+\eqref{eq:cp1}--\eqref{eq:cp4}, so shifting the schedule back until the
+earliest cut is on day $1$ keeps all events within $\set{T}$.
+\end{proof}
+
+% ====================================================================
+\section{Correspondence with the MILP}
+\label{sec:corr}
+% ====================================================================
+
+\begin{longtable}{p{2.6cm} p{3.0cm} p{8.0cm}}
+\toprule
+\textbf{\file{main.tex}} & \textbf{This model} & \textbf{Relation} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\file{main.tex}} & \textbf{This model} & \textbf{Relation} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+C1 & \con{9} & Same limit, via \cumul{}. \\[3pt]
+C2, C3 & \con{1}, \con{15} & Plate balance as one cut day per requirement
+  (\Cref{prop:camp}). \\[3pt]
+C4 & \con{5} & Same capacity, via intervals. \\[3pt]
+CS1--CS3 & \con{15}--\con{20} & Same setup count
+  (\Cref{prop:camp}). \\[3pt]
+C5, C18 & \con{10}, \con{11} & \textbf{Changed}: per day, no banking.
+  Results are not comparable with Phase 2a. \\[3pt]
+C6, C17, C21 & Domains of $d^{e}_a$ & One integer day per event. \\[3pt]
+C7 & \con{2}, \con{6} & \textbf{Added} a buffer capacity. \\[3pt]
+C8, C9, C12, C13 & \con{13}, \con{14} & Same aggregate loading. \\[3pt]
+C10, C11, C15, C16 & \con{3}, \con{4}, \con{7}, \con{8} & Via
+  intervals. \\[3pt]
+C14, C19b, C20, C30d & --- & Already removed in \file{main.tex}. \\[3pt]
+C19a, C25, C26 & --- & \textbf{Removed}: the crane is charged on the
+  site duration, so no crane-day indicator exists. \\[3pt]
+C22 & \con{21} & Exact maximum. \\[3pt]
+C23 & \con{22} & Gap is a parameter. \\[3pt]
+C24 & \con{23}, \con{24} & Switchable. \\[3pt]
+C27--C30c & \con{25}, \con{26} & Exact min/max. \\[3pt]
+TW-a--TW-c, VI1--VI10 & --- & \textbf{Removed}. \\
+\end{longtable}
+
+% ====================================================================
+\section{Solution Protocol}
+\label{sec:protocol}
+% ====================================================================
+
+One model is built; only the objective and the bound on $F_2$ change.
+
+\paragraph{Warm start.}
+At full scale CP-SAT does not find a first schedule on its own within
+minutes, so one is constructed: assembly is laid out level by level at
+full crew capacity, and every earlier event is placed as late as its
+daily capacity allows, working backwards through the chain. It is
+checked against all constraints and passed to the solver as a hint. It
+changes where the search starts, not the model or what can be proven.
+
+\begin{enumerate}
+  \item \textbf{Minimise $F_2$} to optimality or time limit, giving
+    $F_2^\star$. Then minimise $F_1$ subject to $F_2 \le F_2^\star$.
+    This is the fast end of the front.
+  \item \textbf{Minimise $F_1$} to a relative gap, default $0.5\%$,
+    giving $F_1^\star$ and a proven lower bound. Then minimise $F_2$
+    subject to $F_1$ not exceeding that value. This is the cheap end of
+    the front.
+  \item \textbf{Walk the front} from the cheap end towards the fast end.
+    Given the last point with duration $F_2^{\mathrm{last}}$, set
+    $\varepsilon = F_2^{\mathrm{last}} - g$ where
+    $g=\gcd(\alpha^{\mathrm{fac}},\alpha^{\mathrm{wh}},\alpha^{\mathrm{site}})$.
+    Minimise $F_1$ subject to $F_2 \le \varepsilon$, then tighten $F_2$
+    at that cost. Stop when $\varepsilon < F_2^\star$.
+\end{enumerate}
+
+$F_2$ moves in steps of $g$ because the durations are integers, so this
+walk cannot jump over a non-dominated point, and it visits only points
+that exist rather than every value of the grid. \textbf{[STANDARD]}
+
+Each point records its status and CP-SAT's bound. A point is certified
+only if both of its solves ended \code{OPTIMAL} with no gap allowance;
+any other point is a heuristic estimate and is labelled as such. Each
+solve starts from the previous solution as a hint.
+
+\paragraph{Solver settings logged per solve.}
+Time limit, relative gap limit, number of workers (always explicit),
+random seed, best objective bound, status, and the full search log.
+
+\paragraph{Outputs.}
+Each run writes a dated folder under \file{results/cpsat/} containing the
+schedule, the front, the solver log and the plots: Gantt chart by
+stage, inventory levels against capacity for all four stores, daily
+labour, lines and trucks, cost breakdown, and the Pareto front.
+
+% ====================================================================
+\section{Novelty Tags and Open Questions}
+% ====================================================================
+
+\paragraph{[NOVEL CANDIDATE] Inventories as variable-length intervals.}
+Every buffer in the chain is a \cumul{} resource over the waiting
+intervals, which makes end-of-day capacity exact and holding cost linear
+with no time-indexed inventory. Interval-based buffers exist in
+scheduling; applying them to a whole multi-echelon prefabrication chain
+with per-day trucks is the part to check.
+\emph{Scopus:} \texttt{"cumulative" AND "inventory" AND "constraint
+programming" AND (prefabricated OR "supply chain")}.
+
+\paragraph{[NOVEL CANDIDATE] Campaign encoding of run-based setups.}
+A setup charged per run of consecutive active days is encoded on sorted
+campaign days with an adjacency waiver, which removes the day-indexed
+setup grid.
+\emph{Scopus:} \texttt{"campaign" AND "setup" AND "constraint
+programming" AND lot-sizing}.
+
+\paragraph{[ASSUMPTION] Retained.}
+Plate thickness; plates withdrawn at module completion; aggregate truck
+loading; daily resolution, with each module welded within one day and
+assembled within one day; level-complete precedence, because the data
+contain no support relation between modules.
+
+\paragraph{[OPEN QUESTION] Is $F_1$ discriminating on real data?}
+On the dummy instances $F_1$ was almost entirely fixed by counting
+arguments. With the crane now charged on the site duration, $F_1$ depends
+on $\Delta_{\mathrm{site}}$ as well, which changes that conclusion and
+should be measured.
+
+\end{document}

@@ -22,7 +22,27 @@ Nature: deterministic in current phase. Stochastic extensions
 planned later — do not introduce probability distributions yet.
 
 ## Current Phase
-Phase 2a — Mathematical Model Verification via Pyomo + Exact Solvers
+Phase 3 — Constraint Programming with OR-Tools CP-SAT
+
+Goal: solve the real 216-module case study to a usable schedule in
+practical time using ortools.sat.python.cp_model. This is NOT a
+benchmark of the MILP — it is a candidate solution method in its own
+right. If it succeeds at full scale, Phase 2b (pymoo metaheuristics)
+becomes unnecessary.
+
+- Formulation: formulation/CP-formulation.tex + .pdf (12 pages),
+  revision 2, 2026-11-09. ONE model only: tight per-day effort, no solve
+  modes or switches other than the sequential-slice parameter.
+- Status: D1-D12 resolved by the user. Implemented and running at full
+  scale. Case-study capacities in data/cp_parameters.json are still
+  PLACEHOLDERS until the user supplies real values.
+- Code location: src-cpsat/, kept separate from src/. Run from
+  notebooks/02_cpsat_case_study.ipynb. ortools 9.15 is installed in
+  MS_Thesis. Results go to results/cpsat/.
+- Survey of the OR-Tools option space (interfaces, CP-SAT API facts,
+  risks) lives in the vault: "20 Model/CP (OR-Tools)/OR-Tools.md".
+
+### Phase 2a (complete) — Model Verification via Pyomo + Exact Solvers
 
 The mathematical formulation (Phase 1) is complete and available at:
 formulation/main.tex
@@ -100,9 +120,59 @@ programming study — no simulation layer is planned at any phase.
 - All durations, capacities, and precedence relations kept as
   parameters, not hardcoded
 
+## Phase 3 Decisions Locked In (CP model only)
+
+These govern formulation/CP-formulation.tex. They do NOT apply to
+main.tex or src/.
+
+**Representation**
+- Per-instance integer event days. Time in each store is a
+  variable-length interval between two events, which also states the
+  precedence. No per-day or per-type inventory variables exist
+- Storage capacity and worker/line capacity are add_cumulative. Per-day
+  hiring uses a fixed one-day pseudo-task consuming unhired capacity
+- Day booleans exist only for trucks (minimum load needs them)
+- Plates: one cut day per requirement (a, p), plus cutting campaigns
+  per group (at most D_p). Replaces q, z, sigma and I^pl. A setup is an
+  idle-to-active transition, as in main.tex CS1-CS3
+
+**Effort and costs**
+- Tight per-day effort only; the banking pool is removed. CP results
+  are therefore not comparable with Phase 2a
+- Welders paid only for days with module welding; each module is welded
+  within one day [ASSUMPTION]
+- Crane charged on the whole site duration (no crane-day indicator)
+- Factory finished-module buffer has capacity Q_fm and no holding cost
+
+**Precedence**
+- Level-complete only: the data has no module support relation
+- delta_level (between levels) and delta_slice (between slices) are
+  separate parameters. sequential_slices switches concurrent assembly
+
+**Numerics**
+- micro-EUR, cm^3, milli-person-days, weights in 1/100
+- Item volumes rounded up for capacities and holding, down for minimum
+  truck loads; capacities down, minimum loads up. The integer model is
+  a restriction, so every returned schedule is genuinely feasible
+
+**Removed at the user's request**
+- Redundant globals, time windows TW-a/TW-b, the generic predecessor
+  relation, the verification plan, derivation of T_max and capacities
+
+**Solving**
+- Anchor: earliest cut on day 1. Separate solves, then a front walk in
+  F2 steps of gcd(alpha). F1 runs to a relative gap (default 0.5%)
+- A constructive schedule (cp_warmstart.py) is required at full scale:
+  CP-SAT alone found no first schedule in 300 s. Presolve takes about
+  40 s at full scale, so per-solve limits must allow for it
+
 ## Current To-Do
+Phase 3: user to replace the case_study placeholders in
+data/cp_parameters.json with real values, then rerun. Open weakness: at
+full scale F2 and the F1 lower bound are far from closed (see Session Log).
+
 Phase 2a is complete. All of the following are done and evidenced in
-results/experiment_log.jsonl (47 runs) and report/phase2a_report.tex:
+results/experiment_log.jsonl (110 runs) and report/phase2a_report.tex:
 - Synthetic dummy datasets generated at nine sizes (M2 to M14)
 - Full Pyomo model implemented from formulation/main.tex and verified
   by 26 independent constraint checks (src/verification.py)
@@ -115,16 +185,29 @@ Next: begin Phase 2b — scaling to the real 216-module structure with
 pymoo metaheuristics, including Pareto-front approximation.
 
 ## Do Not Do
-- Do not use real project data yet — dummy data only in this phase
-- Do not build any simulation layer — this is a pure MILP study.
-  No DES, no SimPy, at any phase
-- Do not use pymoo or any metaheuristic in this phase — exact
-  solver only (CBC). Metaheuristics belong to Phase 2b
+- Do not build any simulation layer — this is a pure mathematical
+  programming study. No DES, no SimPy, at any phase
 - Do not model glass panels
-- Do not hardcode L_A, L_B, working-day length, T_max, or objective
-  weights — all must remain parameters
-- Do not silently skip a constraint from main.tex — if something is
-  difficult to implement in Pyomo, flag it explicitly
+- Do not hardcode L_A, L_B, working-day length, T_max, delta, the
+  effort regime, or objective weights — all must remain parameters
+- Do not silently skip a constraint — if something is hard to express,
+  flag it explicitly
+
+**Phase 3 (CP) specifically**
+- Do not modify src/, formulation/main.tex, or the Phase 2a results.
+  CP code goes in src-cpsat/ only
+- Do not import from src/ into src-cpsat/ except read-only data
+  loading and the verification/bounds helpers
+- Do not present CP results as comparable to Phase 2a: the effort
+  regime differs
+- Do not report case_study results as real until placeholders are
+  replaced
+- Do not call CpSolver.status_name() (raises TypeError in 9.15), and
+  always set num_workers explicitly (default 0 uses every core, while
+  the Phase 2a CBC runs were serial)
+
+**Phase 2a (closed, historical)**
+- Phase 2a used dummy data only, CBC only, no metaheuristics
 
 ## Known Issues and Open Questions
 - Future: relax slice-sequential constraint to allow concurrent
@@ -156,3 +239,32 @@ deleted, GridshellMILP.weighted_sum_solve and run_logger.plot_pareto_front
 removed, 26 log records stripped (backup in scratchpad), main.tex
 "Bi-Objective Solution Method" section removed. Front approximation is
 now a Phase 2b task only.
+2026-11-02: Phase 3 opened — constraint programming with OR-Tools
+CP-SAT, aimed directly at the 216-module case study rather than at
+benchmarking. Eight structural decisions taken with the user (hybrid
+chain+channelling representation, tight effort regime by default with
+a pool switch, aggregate plate layer, aggregate truck volume, generic
+precedence relation, separate solves plus a lattice-exact
+epsilon-constraint front, fixed-precision integer arithmetic in
+micro-EUR/cm^3/milli-person-days, time anchoring and slice labelling as
+the only symmetry breaks). Wrote formulation/CP-formulation.tex (21 pp,
+compiled) with 12 open decisions for review. Findings worth recording:
+(a) F1 is ~99.9% structurally fixed on the dummy data, so CBC's
+"plateau" was a nearly flat objective rather than a hard landscape;
+(b) main.tex Assumption 3's effort pool is not mild at real scale —
+27 vs 48 minimum site days — and changes the optimum even on dummy
+data; (c) derive_t_max() returns an infeasible horizon under the tight
+regime; (d) all six stage endpoints become exact min/max equalities in
+CP, which removes Assumption 9 and the MOD-10 zeta machinery and is
+why a single CP model replaces the MILP's solve modes. No code written.
+2026-11-09: User reviewed the CP formulation and resolved D1-D12.
+Rewrote it (12 pp): tight effort only, interval-based inventories,
+campaign-based setups, no redundant globals or time windows. Installed
+ortools 9.15 (user permission). Implemented src-cpsat/. Up to 6 module
+types both objectives are proven in about a minute; at 14 types F2 is
+proven and F1 stops at a 7% gap after 60 s. M3 optimum 4605.20 vs CBC 4105.20; the 500
+difference is exactly the crew-day change (4 tight vs 2 pool). First
+full-scale run (216 modules, placeholder capacities, 8 workers, about
+15 min): cost 167,733 EUR against a solver lower bound of 125,675
+(25% gap); weighted duration 73.0 days against a solver bound of 25.5.
+No optimality proofs at full scale.

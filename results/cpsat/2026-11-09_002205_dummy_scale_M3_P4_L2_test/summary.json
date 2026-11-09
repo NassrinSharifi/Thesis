@@ -1,0 +1,391 @@
+{
+  "instance": "dummy_scale_M3_P4_L2",
+  "parameters": {
+    "kappa": 50,
+    "L_bar": 2,
+    "Q_fac": 0.5,
+    "Q_fm": 1.5,
+    "e_fac": 0.125,
+    "W_bar": 4,
+    "q_A": 1.3,
+    "mu_A": 0.09,
+    "N_bar_A": 3,
+    "L_A": 0,
+    "q_B": 1.3,
+    "mu_B": 0.09,
+    "N_bar_B": 3,
+    "L_B": 0,
+    "Q_wh": 2.0,
+    "Q_st": 2.0,
+    "e_site": 0.25,
+    "C_bar": 4,
+    "delta_level": 1,
+    "delta_slice": 1,
+    "sequential_slices": true,
+    "c_L": 200,
+    "c_W": 300,
+    "c_A": 150,
+    "c_B": 200,
+    "c_C": 250,
+    "c_cr": 500,
+    "c_su": 100,
+    "h_pl": 5,
+    "h_wh": 3,
+    "h_st": 4,
+    "alpha_fac": 0.25,
+    "alpha_wh": 0.25,
+    "alpha_site": 1.0,
+    "T_max": 30
+  },
+  "settings": {
+    "num_workers": 8,
+    "time_f2_s": 30.0,
+    "time_f1_s": 30.0,
+    "time_polish_s": 15.0,
+    "f1_gap": 0.0,
+    "max_front_points": 20,
+    "total_time_s": 240.0,
+    "random_seed": 42,
+    "log_search": false
+  },
+  "solves": [
+    {
+      "label": "min_F2",
+      "status": "OPTIMAL",
+      "objective": 450,
+      "bound": 450.0,
+      "seconds": 0.4
+    },
+    {
+      "label": "min_F1_at_min_F2",
+      "status": "OPTIMAL",
+      "objective": 4615160000,
+      "bound": 4615160000.0,
+      "seconds": 0.05
+    },
+    {
+      "label": "min_F1",
+      "status": "OPTIMAL",
+      "objective": 4605200000,
+      "bound": 4605200000.0,
+      "seconds": 2.6
+    },
+    {
+      "label": "min_F2_at_min_F1",
+      "status": "OPTIMAL",
+      "objective": 550,
+      "bound": 550.0,
+      "seconds": 0.77
+    },
+    {
+      "label": "walk_1_F1",
+      "status": "OPTIMAL",
+      "objective": 4608935000,
+      "bound": 4608935000.0,
+      "seconds": 0.34
+    },
+    {
+      "label": "walk_1_F2",
+      "status": "OPTIMAL",
+      "objective": 525,
+      "bound": 525.0,
+      "seconds": 0.65
+    },
+    {
+      "label": "walk_2_F1",
+      "status": "OPTIMAL",
+      "objective": 4609960000,
+      "bound": 4609960000.0,
+      "seconds": 0.22
+    },
+    {
+      "label": "walk_2_F2",
+      "status": "OPTIMAL",
+      "objective": 500,
+      "bound": 500.0,
+      "seconds": 0.57
+    },
+    {
+      "label": "walk_3_F1",
+      "status": "OPTIMAL",
+      "objective": 4613860000,
+      "bound": 4613860000.0,
+      "seconds": 0.1
+    },
+    {
+      "label": "walk_3_F2",
+      "status": "OPTIMAL",
+      "objective": 475,
+      "bound": 475.0,
+      "seconds": 0.55
+    },
+    {
+      "label": "walk_4_F1",
+      "status": "OPTIMAL",
+      "objective": 4615160000,
+      "bound": 4615160000.0,
+      "seconds": 0.05
+    },
+    {
+      "label": "walk_4_F2",
+      "status": "OPTIMAL",
+      "objective": 450,
+      "bound": 450.0,
+      "seconds": 0.55
+    }
+  ],
+  "points": [
+    {
+      "name": "min_cost",
+      "cost_eur": 4605.2,
+      "weighted_duration_days": 5.5,
+      "cost_lower_bound_eur": 4605.2,
+      "certified": true,
+      "f1_status": "OPTIMAL",
+      "f2_status": "OPTIMAL",
+      "durations": {
+        "fac": 3,
+        "wh": 3,
+        "site": 4
+      },
+      "spans": {
+        "fac": [
+          1,
+          3
+        ],
+        "wh": [
+          1,
+          3
+        ],
+        "site": [
+          1,
+          4
+        ]
+      },
+      "setups": 4,
+      "costs_eur": {
+        "Production lines": 200.0,
+        "Welders": 300.0,
+        "Trucks, path A": 300.0,
+        "Trucks, path B": 400.0,
+        "Assembly crew": 1000.0,
+        "Crane": 2000.0,
+        "Holding, plates": 0.0,
+        "Holding, warehouse": 0.0,
+        "Holding, site": 5.2,
+        "Setups": 400.0
+      },
+      "violations": []
+    },
+    {
+      "name": "front_1",
+      "cost_eur": 4608.935,
+      "weighted_duration_days": 5.25,
+      "cost_lower_bound_eur": 4608.935,
+      "certified": true,
+      "f1_status": "OPTIMAL",
+      "f2_status": "OPTIMAL",
+      "durations": {
+        "fac": 2,
+        "wh": 3,
+        "site": 4
+      },
+      "spans": {
+        "fac": [
+          1,
+          2
+        ],
+        "wh": [
+          1,
+          3
+        ],
+        "site": [
+          1,
+          4
+        ]
+      },
+      "setups": 4,
+      "costs_eur": {
+        "Production lines": 200.0,
+        "Welders": 300.0,
+        "Trucks, path A": 300.0,
+        "Trucks, path B": 400.0,
+        "Assembly crew": 1000.0,
+        "Crane": 2000.0,
+        "Holding, plates": 0.0,
+        "Holding, warehouse": 3.735,
+        "Holding, site": 5.2,
+        "Setups": 400.0
+      },
+      "violations": []
+    },
+    {
+      "name": "front_2",
+      "cost_eur": 4609.96,
+      "weighted_duration_days": 5.0,
+      "cost_lower_bound_eur": 4609.96,
+      "certified": true,
+      "f1_status": "OPTIMAL",
+      "f2_status": "OPTIMAL",
+      "durations": {
+        "fac": 2,
+        "wh": 2,
+        "site": 4
+      },
+      "spans": {
+        "fac": [
+          1,
+          2
+        ],
+        "wh": [
+          1,
+          2
+        ],
+        "site": [
+          1,
+          4
+        ]
+      },
+      "setups": 4,
+      "costs_eur": {
+        "Production lines": 200.0,
+        "Welders": 300.0,
+        "Trucks, path A": 300.0,
+        "Trucks, path B": 400.0,
+        "Assembly crew": 1000.0,
+        "Crane": 2000.0,
+        "Holding, plates": 0.0,
+        "Holding, warehouse": 0.0,
+        "Holding, site": 9.96,
+        "Setups": 400.0
+      },
+      "violations": []
+    },
+    {
+      "name": "front_3",
+      "cost_eur": 4613.86,
+      "weighted_duration_days": 4.75,
+      "cost_lower_bound_eur": 4613.86,
+      "certified": true,
+      "f1_status": "OPTIMAL",
+      "f2_status": "OPTIMAL",
+      "durations": {
+        "fac": 1,
+        "wh": 2,
+        "site": 4
+      },
+      "spans": {
+        "fac": [
+          1,
+          1
+        ],
+        "wh": [
+          1,
+          2
+        ],
+        "site": [
+          1,
+          4
+        ]
+      },
+      "setups": 4,
+      "costs_eur": {
+        "Production lines": 200.0,
+        "Welders": 300.0,
+        "Trucks, path A": 300.0,
+        "Trucks, path B": 400.0,
+        "Assembly crew": 1000.0,
+        "Crane": 2000.0,
+        "Holding, plates": 0.0,
+        "Holding, warehouse": 3.9,
+        "Holding, site": 9.96,
+        "Setups": 400.0
+      },
+      "violations": []
+    },
+    {
+      "name": "front_4",
+      "cost_eur": 4615.16,
+      "weighted_duration_days": 4.5,
+      "cost_lower_bound_eur": 4615.16,
+      "certified": true,
+      "f1_status": "OPTIMAL",
+      "f2_status": "OPTIMAL",
+      "durations": {
+        "fac": 1,
+        "wh": 1,
+        "site": 4
+      },
+      "spans": {
+        "fac": [
+          1,
+          1
+        ],
+        "wh": [
+          1,
+          1
+        ],
+        "site": [
+          1,
+          4
+        ]
+      },
+      "setups": 4,
+      "costs_eur": {
+        "Production lines": 200.0,
+        "Welders": 300.0,
+        "Trucks, path A": 300.0,
+        "Trucks, path B": 400.0,
+        "Assembly crew": 1000.0,
+        "Crane": 2000.0,
+        "Holding, plates": 0.0,
+        "Holding, warehouse": 0.0,
+        "Holding, site": 15.16,
+        "Setups": 400.0
+      },
+      "violations": []
+    },
+    {
+      "name": "min_duration",
+      "cost_eur": 4615.16,
+      "weighted_duration_days": 4.5,
+      "cost_lower_bound_eur": 4615.16,
+      "certified": true,
+      "f1_status": "OPTIMAL",
+      "f2_status": "OPTIMAL",
+      "durations": {
+        "fac": 1,
+        "wh": 1,
+        "site": 4
+      },
+      "spans": {
+        "fac": [
+          1,
+          1
+        ],
+        "wh": [
+          1,
+          1
+        ],
+        "site": [
+          1,
+          4
+        ]
+      },
+      "setups": 4,
+      "costs_eur": {
+        "Production lines": 200.0,
+        "Welders": 300.0,
+        "Trucks, path A": 300.0,
+        "Trucks, path B": 400.0,
+        "Assembly crew": 1000.0,
+        "Crane": 2000.0,
+        "Holding, plates": 0.0,
+        "Holding, warehouse": 0.0,
+        "Holding, site": 15.16,
+        "Setups": 400.0
+      },
+      "violations": []
+    }
+  ]
+}

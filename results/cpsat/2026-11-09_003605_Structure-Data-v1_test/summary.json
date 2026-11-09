@@ -1,0 +1,174 @@
+{
+  "instance": "Structure-Data-v1",
+  "parameters": {
+    "kappa": 50,
+    "L_bar": 2,
+    "Q_fac": 1.0,
+    "Q_fm": 3.0,
+    "e_fac": 0.125,
+    "W_bar": 4,
+    "q_A": 2.2,
+    "mu_A": 0.0016,
+    "N_bar_A": 3,
+    "L_A": 0,
+    "q_B": 2.2,
+    "mu_B": 0.0016,
+    "N_bar_B": 3,
+    "L_B": 0,
+    "Q_wh": 100.0,
+    "Q_st": 100.0,
+    "e_site": 0.25,
+    "C_bar": 4,
+    "delta_level": 1,
+    "delta_slice": 1,
+    "sequential_slices": true,
+    "c_L": 200,
+    "c_W": 300,
+    "c_A": 150,
+    "c_B": 200,
+    "c_C": 250,
+    "c_cr": 500,
+    "c_su": 100,
+    "h_pl": 5,
+    "h_wh": 3,
+    "h_st": 4,
+    "alpha_fac": 0.25,
+    "alpha_wh": 0.25,
+    "alpha_site": 1.0,
+    "T_max": 90
+  },
+  "settings": {
+    "num_workers": 8,
+    "time_f2_s": 200.0,
+    "time_f1_s": 300.0,
+    "time_polish_s": 40.0,
+    "f1_gap": 0.005,
+    "max_front_points": 3,
+    "total_time_s": 1200.0,
+    "random_seed": 42,
+    "log_search": false
+  },
+  "solves": [
+    {
+      "label": "complete_warm_start",
+      "status": "OPTIMAL",
+      "objective": 183736280120,
+      "bound": 183736280120.0,
+      "seconds": 2.28
+    },
+    {
+      "label": "min_F2",
+      "status": "FEASIBLE",
+      "objective": 7300,
+      "bound": 2550.0,
+      "seconds": 201.52
+    },
+    {
+      "label": "min_F1_at_min_F2",
+      "status": "FEASIBLE",
+      "objective": 171195846967,
+      "bound": 126174658618.0,
+      "seconds": 302.61
+    },
+    {
+      "label": "min_F1",
+      "status": "FEASIBLE",
+      "objective": 167732732552,
+      "bound": 125674658618.0,
+      "seconds": 302.03
+    },
+    {
+      "label": "min_F2_at_min_F1",
+      "status": "UNKNOWN",
+      "objective": null,
+      "bound": null,
+      "seconds": 34.83
+    }
+  ],
+  "points": [
+    {
+      "name": "min_cost",
+      "cost_eur": 167732.732552,
+      "weighted_duration_days": 73.0,
+      "cost_lower_bound_eur": 125674.658618,
+      "certified": false,
+      "f1_status": "FEASIBLE",
+      "f2_status": "FEASIBLE",
+      "durations": {
+        "fac": 48,
+        "wh": 48,
+        "site": 49
+      },
+      "spans": {
+        "fac": [
+          1,
+          48
+        ],
+        "wh": [
+          1,
+          48
+        ],
+        "site": [
+          1,
+          49
+        ]
+      },
+      "setups": 393,
+      "costs_eur": {
+        "Production lines": 10200.0,
+        "Welders": 20100.0,
+        "Trucks, path A": 18600.0,
+        "Trucks, path B": 24400.0,
+        "Assembly crew": 30000.0,
+        "Crane": 24500.0,
+        "Holding, plates": 93.18998,
+        "Holding, warehouse": 225.466452,
+        "Holding, site": 314.07612,
+        "Setups": 39300.0
+      },
+      "violations": []
+    },
+    {
+      "name": "min_duration",
+      "cost_eur": 170595.846967,
+      "weighted_duration_days": 73.0,
+      "cost_lower_bound_eur": 126174.658618,
+      "certified": false,
+      "f1_status": "FEASIBLE",
+      "f2_status": "FEASIBLE",
+      "durations": {
+        "fac": 48,
+        "wh": 48,
+        "site": 49
+      },
+      "spans": {
+        "fac": [
+          1,
+          48
+        ],
+        "wh": [
+          1,
+          48
+        ],
+        "site": [
+          1,
+          49
+        ]
+      },
+      "setups": 409,
+      "costs_eur": {
+        "Production lines": 10400.0,
+        "Welders": 20400.0,
+        "Trucks, path A": 19050.0,
+        "Trucks, path B": 24800.0,
+        "Assembly crew": 30000.0,
+        "Crane": 24500.0,
+        "Holding, plates": 84.757705,
+        "Holding, warehouse": 163.210122,
+        "Holding, site": 297.87914,
+        "Setups": 40900.0
+      },
+      "violations": []
+    }
+  ]
+}

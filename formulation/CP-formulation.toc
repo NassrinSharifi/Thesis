@@ -1,0 +1,23 @@
+\contentsline {section}{\numberline {1}Decisions Resolved in Review}{1}{section.2}%
+\contentsline {section}{\numberline {2}Unit System and Integer Arithmetic}{2}{section.3}%
+\contentsline {paragraph}{Rounding.}{2}{section*.4}%
+\contentsline {section}{\numberline {3}Formulation}{3}{section.5}%
+\contentsline {subsection}{\numberline {3.1}Sets and Indices}{3}{subsection.6}%
+\contentsline {subsection}{\numberline {3.2}Parameters}{3}{subsection.7}%
+\contentsline {subsection}{\numberline {3.3}Decision Variables}{4}{subsection.8}%
+\contentsline {paragraph}{Notation.}{5}{section*.9}%
+\contentsline {subsection}{\numberline {3.4}Objective Functions}{6}{subsection.10}%
+\contentsline {subsection}{\numberline {3.5}Constraints}{6}{subsection.15}%
+\contentsline {paragraph}{What a setup is.}{8}{section*.49}%
+\contentsline {paragraph}{Representation.}{8}{section*.50}%
+\contentsline {section}{\numberline {4}Properties}{10}{section.81}%
+\contentsline {section}{\numberline {5}Correspondence with the MILP}{10}{section.85}%
+\contentsline {section}{\numberline {6}Solution Protocol}{11}{section.86}%
+\contentsline {paragraph}{Warm start.}{11}{section*.87}%
+\contentsline {paragraph}{Solver settings logged per solve.}{12}{section*.91}%
+\contentsline {paragraph}{Outputs.}{12}{section*.92}%
+\contentsline {section}{\numberline {7}Novelty Tags and Open Questions}{12}{section.93}%
+\contentsline {paragraph}{[NOVEL CANDIDATE] Inventories as variable-length intervals.}{12}{section*.94}%
+\contentsline {paragraph}{[NOVEL CANDIDATE] Campaign encoding of run-based setups.}{12}{section*.95}%
+\contentsline {paragraph}{[ASSUMPTION] Retained.}{12}{section*.96}%
+\contentsline {paragraph}{[OPEN QUESTION] Is $F_1$ discriminating on real data?}{12}{section*.97}%

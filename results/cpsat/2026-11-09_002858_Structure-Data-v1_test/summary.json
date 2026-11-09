@@ -1,0 +1,61 @@
+{
+  "instance": "Structure-Data-v1",
+  "parameters": {
+    "kappa": 50,
+    "L_bar": 2,
+    "Q_fac": 1.0,
+    "Q_fm": 3.0,
+    "e_fac": 0.125,
+    "W_bar": 4,
+    "q_A": 2.2,
+    "mu_A": 0.0016,
+    "N_bar_A": 3,
+    "L_A": 0,
+    "q_B": 2.2,
+    "mu_B": 0.0016,
+    "N_bar_B": 3,
+    "L_B": 0,
+    "Q_wh": 100.0,
+    "Q_st": 100.0,
+    "e_site": 0.25,
+    "C_bar": 4,
+    "delta_level": 1,
+    "delta_slice": 1,
+    "sequential_slices": true,
+    "c_L": 200,
+    "c_W": 300,
+    "c_A": 150,
+    "c_B": 200,
+    "c_C": 250,
+    "c_cr": 500,
+    "c_su": 100,
+    "h_pl": 5,
+    "h_wh": 3,
+    "h_st": 4,
+    "alpha_fac": 0.25,
+    "alpha_wh": 0.25,
+    "alpha_site": 1.0,
+    "T_max": 90
+  },
+  "settings": {
+    "num_workers": 8,
+    "time_f2_s": 300.0,
+    "time_f1_s": 600.0,
+    "time_polish_s": 60.0,
+    "f1_gap": 0.005,
+    "max_front_points": 3,
+    "total_time_s": 1500.0,
+    "random_seed": 42,
+    "log_search": false
+  },
+  "solves": [
+    {
+      "label": "min_F2",
+      "status": "UNKNOWN",
+      "objective": null,
+      "bound": null,
+      "seconds": 304.3
+    }
+  ],
+  "points": []
+}

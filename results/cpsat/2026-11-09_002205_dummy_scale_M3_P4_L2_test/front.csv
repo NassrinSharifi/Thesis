@@ -1,0 +1,7 @@
+point,cost_eur,weighted_duration_days,certified,violations
+min_cost,4605.2,5.5,True,0
+front_1,4608.935,5.25,True,0
+front_2,4609.96,5.0,True,0
+front_3,4613.86,4.75,True,0
+front_4,4615.16,4.5,True,0
+min_duration,4615.16,4.5,True,0
