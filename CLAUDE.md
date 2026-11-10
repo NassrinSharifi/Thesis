@@ -161,7 +161,8 @@ main.tex or src/.
 
 **Solving**
 - Anchor: earliest cut on day 1. Separate solves, then a front walk in
-  F2 steps of gcd(alpha). F1 runs to a relative gap (default 0.5%)
+  F2 steps of gcd(alpha). F1 runs to a relative gap (default 0.5%), F2
+  to its own gap (default 0, a proof)
 - A constructive schedule (cp_warmstart.py) is required at full scale:
   CP-SAT alone found no first schedule in 300 s. Presolve takes about
   40 s at full scale, so per-solve limits must allow for it

@@ -82,7 +82,7 @@ def save_all_plots(
             continue
         tag = chosen[point.name]
         title = (
-            f"{tag.capitalize()} schedule: {point.f1_eur:,.0f} EUR, "
+            f"{tag.capitalize()} schedule: {point.f1_eur:,.0f} Toman, "
             f"weighted duration {point.f2_days:g} days"
         )
         _gantt(inst, point, title, folder / f"{tag}_gantt.png")
@@ -253,7 +253,7 @@ def _costs(point: "FrontPoint", title: str, path: Path) -> None:
             color=INK,
         )
     axis.margins(x=0.12)
-    axis.set_xlabel("Cost (EUR)")
+    axis.set_xlabel("Cost (Toman)")
     axis.grid(axis="y", visible=False)
     axis.set_title(title)
     _save(figure, path)
@@ -282,7 +282,7 @@ def _pareto(points: list["FrontPoint"], path: Path) -> None:
             zorder=2,
         )
     axis.set_xlabel("Weighted duration F2 (days)")
-    axis.set_ylabel("Total cost F1 (EUR)")
+    axis.set_ylabel("Total cost F1 (Toman)")
     axis.set_title(f"Cost against duration: {len(points)} schedules")
     axis.legend(
         handles=[

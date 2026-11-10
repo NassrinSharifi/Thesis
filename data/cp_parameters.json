@@ -1,5 +1,5 @@
 {
-  "_comment": "Manual parameters for the CP-SAT model (formulation/CP-formulation.tex). Units: plates/day, m3, person-days, EUR. case_study values are PLACEHOLDERS until replaced with real engineering values.",
+  "_comment": "Manual parameters for the CP-SAT model (formulation/CP-formulation.tex). Units: plates/day, m3, person-days. case_study costs are in Toman at Aban 1405 prices; dummy costs are nominal units with no real currency. case_study values are ESTIMATES from Iranian market sources and engineering assumptions, not project records.",
   "dummy": {
     "kappa": 50, "L_bar": 2, "Q_fac": 0.5, "Q_fm": 1.5,
     "e_fac": 0.125, "W_bar": 4,
@@ -14,16 +14,40 @@
     "T_max": 30
   },
   "case_study": {
-    "kappa": 50, "L_bar": 2, "Q_fac": 1.0, "Q_fm": 3.0,
-    "e_fac": 0.125, "W_bar": 4,
-    "q_A": 2.2, "mu_A": 0.0016, "N_bar_A": 3, "L_A": 0,
-    "q_B": 2.2, "mu_B": 0.0016, "N_bar_B": 3, "L_B": 0,
-    "Q_wh": 100.0, "Q_st": 100.0,
-    "e_site": 0.25, "C_bar": 4,
+    "kappa": 150, "L_bar": 2, "Q_fac": 1.0, "Q_fm": 20.0,
+    "e_fac": 0.5, "W_bar": 4,
+    "q_A": 10.0, "mu_A": 4.0, "N_bar_A": 2, "L_A": 1,
+    "q_B": 10.0, "mu_B": 4.0, "N_bar_B": 2, "L_B": 1,
+    "Q_wh": 100.0, "Q_st": 40.0,
+    "e_site": 0.5, "C_bar": 4,
     "delta_level": 1, "delta_slice": 1, "sequential_slices": true,
-    "c_L": 200, "c_W": 300, "c_A": 150, "c_B": 200, "c_C": 250, "c_cr": 500,
-    "c_su": 100, "h_pl": 5, "h_wh": 3, "h_st": 4,
-    "alpha_fac": 0.25, "alpha_wh": 0.25, "alpha_site": 1.0,
+    "c_L": 25000000, "c_W": 2000000, "c_A": 2000000, "c_B": 2000000, "c_C": 1500000, "c_cr": 19000000,
+    "c_su": 800000, "h_pl": 30000, "h_wh": 7000, "h_st": 3500,
+    "alpha_fac":0.3 , "alpha_wh": 0.1, "alpha_site": 0.6,
     "T_max": 90
+  },
+  "_case_study_basis": {
+    "legend": "S = Iranian 1405 source, D = derived from sources or the structure data, A = assumption. Costs in Toman. Ignored by the loader.",
+    "kappa": "D/A: fiber laser; plates ~1.2x0.25 m (3 m perimeter), 1.6 m/min at 7.5 mm, 60% utilisation",
+    "Q_fac": "A: 1 m3 of solid plate, ~430 plates, ~1.4 days of peak cutting",
+    "Q_fm": "A: two Khavar truckloads",
+    "e_fac": "A: 4 person-hours per module",
+    "q_A": "A: usable volume of a 6-ton Khavar",
+    "mu_A": "A: 40% of truck capacity",
+    "q_B": "A: usable volume of a 6-ton Khavar",
+    "mu_B": "A: 40% of truck capacity",
+    "Q_wh": "A: ~40% of the structure's 250 m3",
+    "Q_st": "A: ~9 days of erection",
+    "e_site": "A: bolted joints, 4 person-hours per module",
+    "c_L": "D: 1404 laser rate ~49k/m x 450 m/day = 22M, raised towards 1405 (+26.5% freight index gives 28M)",
+    "c_W": "S: day rate 1.5-2M; Tehran median 56M/month / 26 days = 2.15M",
+    "c_A": "D: tariff extrapolated to 50 km ~300k/t x 6 t = 1.8M; Khavar hourly prices similar",
+    "c_B": "D: tariff extrapolated to 50 km ~300k/t x 6 t = 1.8M; Khavar hourly prices similar",
+    "c_C": "A: no erector wage found; low end of welder day rate",
+    "c_cr": "D: 30-ton crane ~500M/month / 26 days (quotes 400-600M)",
+    "c_su": "A: 15 minutes of laser line time",
+    "h_pl": "D/A: rent 200k/m2/month, 1.5 m stack, 60% usable floor, 25% packing of solid plate",
+    "h_wh": "D: rent 200k/m2/month, 1.5 m stack, 60% usable floor",
+    "h_st": "A: half of h_wh; no Iranian open-yard rent found"
   }
 }

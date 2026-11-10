@@ -1,0 +1,9 @@
+label,phase,status,gap_limit,warm_started,build_s,presolve_s,solve_s,first_solution_s,best_solution_s,time_to_gap_s,time_to_optimal_s
+load_instance,setup,,,,,,0.6929486999997607,,,,
+warm_start_construction,warm_start,,,,,,0.025902299999870593,,,,
+complete_warm_start,warm_start,OPTIMAL,0.0,True,3.1518706000006205,2.19,2.2144963,2.1991232000000003,2.1991232000000003,,2.2144963
+min_F2,optimisation,FEASIBLE,0.001,True,4.350458599999911,41.68,3605.0086643000004,41.3584,633.3138868000001,,
+min_F1_at_min_F2,optimisation,FEASIBLE,0.001,True,4.84260489999906,36.29,3619.40034,35.9618182,3597.1636889,,
+min_F1,optimisation,FEASIBLE,0.001,True,4.918523600001208,41.17,3621.5973438,40.850069500000004,3595.0419612,,
+min_F2_at_min_F1,optimisation,FEASIBLE,0.001,True,4.325956600001518,42.11,1808.4581447,41.7188176,41.7188176,,
+total_run,total,,,,,,12720.1168522,,,,

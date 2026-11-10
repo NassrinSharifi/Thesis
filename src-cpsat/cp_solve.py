@@ -8,14 +8,21 @@ from __future__ import annotations
 
 import csv
 import json
+import math
+import os
+import platform
+import re
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+import ortools
 from ortools.sat.python import cp_model as cp
+from tqdm.auto import tqdm
 
-from cp_instance import MICRO_PER_EUR, CPInstance
+from cp_instance import MICRO_PER_EUR, WEIGHT_SCALE, CPInstance
 from cp_plots import save_all_plots
 from cp_schedule import Evaluation, Schedule, evaluate_schedule
 from cp_warmstart import greedy_schedule
@@ -30,6 +37,31 @@ STATUS_NAMES = {
 }
 """Mapped by hand: CpSolver.status_name() raises TypeError in 9.15."""
 
+OBJECTIVE_DISPLAY = {"F1": (MICRO_PER_EUR, "Toman"), "F2": (WEIGHT_SCALE, "days")}
+"""Divisor from model units to display units, and the display unit."""
+
+SEARCH_START = re.compile(r"Starting search at ([0-9.]+)s")
+"""Solver log line that marks the end of presolve."""
+
+TIMING_COLUMNS = [
+    "label",
+    "phase",
+    "status",
+    "gap_limit",
+    "warm_started",
+    "build_s",
+    "presolve_s",
+    "solve_s",
+    "first_solution_s",
+    "best_solution_s",
+    "time_to_gap_s",
+    "time_to_optimal_s",
+]
+"""Columns of timings.csv."""
+
+PROGRESS_REFRESH_S = 1.0
+PROGRESS_FORMAT = "{desc}: {percentage:3.0f}%|{bar}| {n_fmt}/{total_fmt} s{postfix}"
+
 
 @dataclass(frozen=True)
 class SolveSettings:
@@ -40,10 +72,35 @@ class SolveSettings:
     time_f1_s: float
     time_polish_s: float
     f1_gap: float = 0.005
+    f2_gap: float = 0.0
     max_front_points: int = 40
     total_time_s: float | None = None
     random_seed: int = 42
     log_search: bool = False
+
+
+@dataclass(frozen=True)
+class SolveTiming:
+    """
+    Wall-clock times of one solve, in seconds on the machine that ran it.
+
+    Every time except ``build_s`` is measured from the start of the solver
+    call, so none of them contains model building or the warm-start
+    construction. Presolve is part of the solver call and is also reported
+    alone. ``time_to_gap_s`` is set when a positive gap limit was reached,
+    ``time_to_optimal_s`` when a gap limit of 0 was proven.
+    """
+
+    phase: str
+    gap_limit: float
+    warm_started: bool
+    build_s: float
+    presolve_s: float | None
+    solve_s: float
+    first_solution_s: float | None
+    best_solution_s: float | None
+    time_to_gap_s: float | None
+    time_to_optimal_s: float | None
 
 
 @dataclass
@@ -58,6 +115,8 @@ class SolveOutcome:
     schedule: Schedule | None
     values: list[int] | None
     log: list[str] = field(default_factory=list)
+    variable_names: list[str] | None = None
+    timing: SolveTiming | None = None
 
 
 @dataclass
@@ -73,6 +132,76 @@ class FrontPoint:
     certified: bool
     evaluation: Evaluation
     schedule: Schedule
+    variables: dict[str, int]
+
+
+class _SolveProgress(cp.CpSolverSolutionCallback):
+    """
+    Time bar of one solve, annotated with the incumbent, bound and gap.
+
+    The bar measures elapsed time against the limit, because the solver cannot
+    say how much search remains. Solver callbacks only store numbers; one
+    background thread does all the drawing, so it never runs inside the search.
+    """
+
+    def __init__(
+        self, label: str, objective: str, time_limit: float, disable: bool
+    ) -> None:
+        super().__init__()
+        self._divisor, self._unit = OBJECTIVE_DISPLAY[objective]
+        self._best: float | None = None
+        self._bound: float | None = None
+        self.first_solution_s: float | None = None
+        self.best_solution_s: float | None = None
+        self._done = threading.Event()
+        self._start = time.perf_counter()
+        self._bar = tqdm(
+            total=math.ceil(time_limit),
+            desc=label,
+            bar_format=PROGRESS_FORMAT,
+            disable=disable,
+        )
+        self._ticker = threading.Thread(target=self._run, daemon=True)
+        if not disable:
+            self._ticker.start()
+
+    def on_solution_callback(self) -> None:
+        """Store the objective of a new incumbent and when it was found."""
+        self._best = self.objective_value
+        self.best_solution_s = self.wall_time
+        if self.first_solution_s is None:
+            self.first_solution_s = self.best_solution_s
+
+    def on_bound(self, bound: float) -> None:
+        """Store an improved objective bound."""
+        self._bound = bound
+
+    def finish(self, status: str) -> None:
+        """Stop the ticker and close the bar, showing the final status."""
+        self._done.set()
+        if self._ticker.is_alive():
+            self._ticker.join()
+        if not self._bar.disable:
+            self._bar.n = self._bar.total
+            self._bar.set_postfix_str(f"{status}, {self._summary()}", refresh=False)
+        self._bar.close()
+
+    def _run(self) -> None:
+        """Redraw the bar periodically until the solve ends."""
+        while not self._done.wait(PROGRESS_REFRESH_S):
+            elapsed = time.perf_counter() - self._start
+            self._bar.n = min(int(elapsed), self._bar.total)
+            self._bar.set_postfix_str(self._summary())
+
+    def _summary(self) -> str:
+        """Format the incumbent, bound and relative gap in display units."""
+        if self._best is None:
+            return "no schedule yet"
+        best = f"best={self._best / self._divisor:,.2f} {self._unit}"
+        if self._bound is None:
+            return best
+        gap = abs(self._best - self._bound) / max(abs(self._best), 1.0)
+        return f"{best}, bound={self._bound / self._divisor:,.2f}, gap={gap:.1%}"
 
 
 def solve_once(
@@ -116,6 +245,7 @@ def solve_once(
     SolveOutcome
         Status, objective, bound, schedule and log.
     """
+    build_start = time.perf_counter()
     built = GridshellCP(inst)
     if fixed is not None:
         built.fix_events(fixed)
@@ -123,6 +253,7 @@ def solve_once(
     built.minimize(objective)
     if hint is not None:
         built.add_hint(hint)
+    build_seconds = time.perf_counter() - build_start
 
     solver = cp.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit
@@ -134,14 +265,37 @@ def solve_once(
     log: list[str] = []
     solver.log_callback = log.append
 
+    progress = _SolveProgress(label, objective, time_limit, settings.log_search)
+    solver.best_bound_callback = progress.on_bound
     start = time.perf_counter()
-    status = solver.solve(built.model)
+    name = "INTERRUPTED"
+    try:
+        status = solver.solve(built.model, progress)
+        name = STATUS_NAMES[status]
+        if status in (cp.OPTIMAL, cp.FEASIBLE):
+            progress.on_bound(solver.best_objective_bound)
+    finally:
+        progress.finish(name)
     seconds = time.perf_counter() - start
-    name = STATUS_NAMES[status]
+    reached = solver.wall_time if status == cp.OPTIMAL else None
+    timing = SolveTiming(
+        phase="warm_start" if fixed is not None else "optimisation",
+        gap_limit=gap,
+        warm_started=hint is not None or fixed is not None,
+        build_s=build_seconds,
+        presolve_s=_presolve_seconds(log),
+        solve_s=solver.wall_time,
+        first_solution_s=progress.first_solution_s,
+        best_solution_s=progress.best_solution_s,
+        time_to_gap_s=reached if gap > 0 else None,
+        time_to_optimal_s=reached if gap == 0 else None,
+    )
     print(f"  [{label}] {name} in {seconds:.1f} s", flush=True)
 
     if status not in (cp.OPTIMAL, cp.FEASIBLE):
-        return SolveOutcome(label, name, None, None, seconds, None, None, log)
+        return SolveOutcome(
+            label, name, None, None, seconds, None, None, log, timing=timing
+        )
     schedule = Schedule(
         cut={key: solver.value(var) for key, var in built.cut.items()},
         d_f=[solver.value(v) for v in built.d_f],
@@ -158,7 +312,18 @@ def solve_once(
         schedule,
         [solver.value(v) for v in built.variables],
         log,
+        [v.name for v in built.variables],
+        timing,
     )
+
+
+def _presolve_seconds(log: list[str]) -> float | None:
+    """Read when the search started from the solver log, if it started at all."""
+    for line in log:
+        match = SEARCH_START.search(line)
+        if match:
+            return float(match.group(1))
+    return None
 
 
 def run_front(
@@ -197,6 +362,11 @@ def run_front(
     def solve(*args, **kwargs) -> SolveOutcome:
         outcome = solve_once(inst, *args, **kwargs)
         outcomes.append(outcome)
+        if outcome.schedule is not None:
+            solved = _point(inst, outcome.label, outcome, outcome, settings)
+            _write_schedule(inst, solved, run_dir)
+            _write_variables(solved, run_dir)
+        write_outputs()
         return outcome
 
     def out_of_time() -> bool:
@@ -204,10 +374,21 @@ def run_front(
         return limit is not None and time.perf_counter() - clock > limit
 
     def write_outputs() -> None:
-        _save_run(inst, settings, run_dir, outcomes, points)
+        total_seconds = time.perf_counter() - clock
+        _save_run(
+            inst,
+            settings,
+            run_dir,
+            outcomes,
+            points,
+            construct_seconds,
+            total_seconds,
+        )
 
     warm_start = None
+    construct_start = time.perf_counter()
     constructed = greedy_schedule(inst)
+    construct_seconds = time.perf_counter() - construct_start
     if constructed is None:
         print("  Constructive schedule violates the capacities; none used.")
     else:
@@ -219,7 +400,14 @@ def run_front(
             fixed=constructed[0],
         )
         warm_start = first.values
-    fastest = solve("F2", settings, settings.time_f2_s, "min_F2", hint=warm_start)
+    fastest = solve(
+        "F2",
+        settings,
+        settings.time_f2_s,
+        "min_F2",
+        gap=settings.f2_gap,
+        hint=warm_start,
+    )
     if fastest.schedule is None:
         write_outputs()
         print(f"No schedule found ({fastest.status}). Saved to {run_dir}")
@@ -251,6 +439,7 @@ def run_front(
             settings,
             settings.time_polish_s,
             "min_F2_at_min_F1",
+            gap=settings.f2_gap,
             f1_ub=cheapest.objective,
             hint=cheapest.values,
         )
@@ -283,6 +472,7 @@ def run_front(
                 settings,
                 settings.time_polish_s,
                 f"walk_{index}_F2",
+                gap=settings.f2_gap,
                 f1_ub=walk.objective,
                 hint=walk.values,
             )
@@ -298,6 +488,7 @@ def run_front(
         fastest_proved
         and fast_cost.status == "OPTIMAL"
         and settings.f1_gap == 0.0
+        and settings.f2_gap == 0.0
     )
     points.append(point)
     write_outputs()
@@ -320,6 +511,8 @@ def _point(
     certified = (
         f1_outcome.status == "OPTIMAL"
         and settings.f1_gap == 0.0
+        and settings.f2_gap == 0.0
+        and last is not f1_outcome
         and last.status == "OPTIMAL"
     )
     return FrontPoint(
@@ -332,6 +525,7 @@ def _point(
         certified=certified,
         evaluation=evaluation,
         schedule=last.schedule,
+        variables=dict(zip(last.variable_names, last.values, strict=True)),
     )
 
 
@@ -341,12 +535,27 @@ def _save_run(
     run_dir: Path,
     outcomes: list[SolveOutcome],
     points: list[FrontPoint],
+    construct_seconds: float,
+    total_seconds: float,
 ) -> None:
     """Write the summary, front, schedules, logs and plots of the run so far."""
     summary = {
         "instance": inst.name,
         "parameters": asdict(inst.params),
         "settings": asdict(settings),
+        "machine": {
+            "host": platform.node(),
+            "processor": platform.processor(),
+            "logical_cores": os.cpu_count(),
+            "system": platform.platform(),
+            "python": platform.python_version(),
+            "ortools": ortools.__version__,
+        },
+        "run_timing": {
+            "load_instance_s": round(inst.load_seconds, 3),
+            "warm_start_construction_s": round(construct_seconds, 3),
+            "total_run_s": round(total_seconds, 3),
+        },
         "solves": [
             {
                 "label": o.label,
@@ -354,6 +563,7 @@ def _save_run(
                 "objective": o.objective,
                 "bound": o.bound,
                 "seconds": round(o.seconds, 2),
+                "timing": asdict(o.timing),
             }
             for o in outcomes
         ],
@@ -378,6 +588,7 @@ def _save_run(
     (run_dir / "summary.json").write_text(
         json.dumps(summary, indent=2), encoding="utf-8"
     )
+    _write_timings(inst, run_dir, outcomes, construct_seconds, total_seconds)
     with (run_dir / "solver_log.txt").open("w", encoding="utf-8") as handle:
         for outcome in outcomes:
             handle.write(f"\n===== {outcome.label} =====\n")
@@ -393,8 +604,51 @@ def _save_run(
             )
     for p in points:
         _write_schedule(inst, p, run_dir)
+        _write_variables(p, run_dir)
     if points:
         save_all_plots(inst, points, run_dir / "plots")
+
+
+def _write_timings(
+    inst: CPInstance,
+    run_dir: Path,
+    outcomes: list[SolveOutcome],
+    construct_seconds: float,
+    total_seconds: float,
+) -> None:
+    """Write one row per solve, plus the load, construction and total times."""
+    with (run_dir / "timings.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as handle:
+        writer = csv.DictWriter(handle, fieldnames=TIMING_COLUMNS, restval="")
+        writer.writeheader()
+        writer.writerow(
+            {"label": "load_instance", "phase": "setup",
+             "solve_s": inst.load_seconds}
+        )
+        writer.writerow(
+            {"label": "warm_start_construction", "phase": "warm_start",
+             "solve_s": construct_seconds}
+        )
+        for outcome in outcomes:
+            row = {"label": outcome.label, "status": outcome.status}
+            row.update(asdict(outcome.timing))
+            writer.writerow(row)
+        writer.writerow(
+            {"label": "total_run", "phase": "total", "solve_s": total_seconds}
+        )
+
+
+def _write_variables(point: FrontPoint, run_dir: Path) -> None:
+    """Write the final value of every CP-SAT variable of one front point."""
+    folder = run_dir / "variables"
+    folder.mkdir(exist_ok=True)
+    with (folder / f"{point.name}.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["variable", "value"])
+        writer.writerows(point.variables.items())
 
 
 def _write_schedule(inst: CPInstance, point: FrontPoint, run_dir: Path) -> None:

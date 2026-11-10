@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass, fields
+import time
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
 from src.data_loader import StructureData, load_structure_data
@@ -121,6 +122,7 @@ class CPInstance:
     alpha_fac: int
     alpha_wh: int
     alpha_site: int
+    load_seconds: float = 0.0
 
     @property
     def weight_gcd(self) -> int:
@@ -193,8 +195,10 @@ def build_instance(
         If a parameter is not integral in its unit, or the instance is
         infeasible by inspection.
     """
+    start = time.perf_counter()
     sd = load_structure_data(data_path, theta_mm=theta_mm)
-    return _scale(Path(data_path).stem, sd, params)
+    instance = _scale(Path(data_path).stem, sd, params)
+    return replace(instance, load_seconds=time.perf_counter() - start)
 
 
 def _scale(name: str, sd: StructureData, p: CPParameters) -> CPInstance:

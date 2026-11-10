@@ -1,0 +1,248 @@
+{
+  "instance": "Structure-Data-v1",
+  "parameters": {
+    "kappa": 150,
+    "L_bar": 2,
+    "Q_fac": 1.0,
+    "Q_fm": 20.0,
+    "e_fac": 0.5,
+    "W_bar": 4,
+    "q_A": 10.0,
+    "mu_A": 4.0,
+    "N_bar_A": 2,
+    "L_A": 1,
+    "q_B": 10.0,
+    "mu_B": 4.0,
+    "N_bar_B": 2,
+    "L_B": 1,
+    "Q_wh": 100.0,
+    "Q_st": 40.0,
+    "e_site": 0.5,
+    "C_bar": 4,
+    "delta_level": 1,
+    "delta_slice": 1,
+    "sequential_slices": true,
+    "c_L": 25000000,
+    "c_W": 2000000,
+    "c_A": 2000000,
+    "c_B": 2000000,
+    "c_C": 1500000,
+    "c_cr": 19000000,
+    "c_su": 800000,
+    "h_pl": 30000,
+    "h_wh": 7000,
+    "h_st": 3500,
+    "alpha_fac": 0.3,
+    "alpha_wh": 0.1,
+    "alpha_site": 0.6,
+    "T_max": 90
+  },
+  "settings": {
+    "num_workers": 8,
+    "time_f2_s": 3600,
+    "time_f1_s": 3600,
+    "time_polish_s": 1800,
+    "f1_gap": 0.001,
+    "f2_gap": 0.001,
+    "max_front_points": 10,
+    "total_time_s": 21600,
+    "random_seed": 42,
+    "log_search": false
+  },
+  "machine": {
+    "host": "DESKTOP-HP135HF",
+    "processor": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+    "logical_cores": 8,
+    "system": "Windows-10-10.0.22621-SP0",
+    "python": "3.11.15",
+    "ortools": "9.15.6755"
+  },
+  "run_timing": {
+    "load_instance_s": 0.693,
+    "warm_start_construction_s": 0.026,
+    "total_run_s": 12720.117
+  },
+  "solves": [
+    {
+      "label": "complete_warm_start",
+      "status": "OPTIMAL",
+      "objective": 4018548071403500,
+      "bound": 4018548071403500.0,
+      "seconds": 2.25,
+      "timing": {
+        "phase": "warm_start",
+        "gap_limit": 0.0,
+        "warm_started": true,
+        "build_s": 3.1518706000006205,
+        "presolve_s": 2.19,
+        "solve_s": 2.2144963,
+        "first_solution_s": 2.1991232000000003,
+        "best_solution_s": 2.1991232000000003,
+        "time_to_gap_s": null,
+        "time_to_optimal_s": 2.2144963
+      }
+    },
+    {
+      "label": "min_F2",
+      "status": "FEASIBLE",
+      "objective": 7060,
+      "bound": 1750.0,
+      "seconds": 3606.87,
+      "timing": {
+        "phase": "optimisation",
+        "gap_limit": 0.001,
+        "warm_started": true,
+        "build_s": 4.350458599999911,
+        "presolve_s": 41.68,
+        "solve_s": 3605.0086643000004,
+        "first_solution_s": 41.3584,
+        "best_solution_s": 633.3138868000001,
+        "time_to_gap_s": null,
+        "time_to_optimal_s": null
+      }
+    },
+    {
+      "label": "min_F1_at_min_F2",
+      "status": "FEASIBLE",
+      "objective": 3496492187292000,
+      "bound": 1801604856000000.0,
+      "seconds": 3623.45,
+      "timing": {
+        "phase": "optimisation",
+        "gap_limit": 0.001,
+        "warm_started": true,
+        "build_s": 4.84260489999906,
+        "presolve_s": 36.29,
+        "solve_s": 3619.40034,
+        "first_solution_s": 35.9618182,
+        "best_solution_s": 3597.1636889,
+        "time_to_gap_s": null,
+        "time_to_optimal_s": null
+      }
+    },
+    {
+      "label": "min_F1",
+      "status": "FEASIBLE",
+      "objective": 3422816825793500,
+      "bound": 1801604856000000.0,
+      "seconds": 3624.31,
+      "timing": {
+        "phase": "optimisation",
+        "gap_limit": 0.001,
+        "warm_started": true,
+        "build_s": 4.918523600001208,
+        "presolve_s": 41.17,
+        "solve_s": 3621.5973438,
+        "first_solution_s": 40.850069500000004,
+        "best_solution_s": 3595.0419612,
+        "time_to_gap_s": null,
+        "time_to_optimal_s": null
+      }
+    },
+    {
+      "label": "min_F2_at_min_F1",
+      "status": "FEASIBLE",
+      "objective": 7060,
+      "bound": 1650.0,
+      "seconds": 1809.46,
+      "timing": {
+        "phase": "optimisation",
+        "gap_limit": 0.001,
+        "warm_started": true,
+        "build_s": 4.325956600001518,
+        "presolve_s": 42.11,
+        "solve_s": 1808.4581447,
+        "first_solution_s": 41.7188176,
+        "best_solution_s": 41.7188176,
+        "time_to_gap_s": null,
+        "time_to_optimal_s": null
+      }
+    }
+  ],
+  "points": [
+    {
+      "name": "min_cost",
+      "cost_eur": 3422816756.4525,
+      "weighted_duration_days": 70.6,
+      "cost_lower_bound_eur": 1801604856.0,
+      "certified": false,
+      "f1_status": "FEASIBLE",
+      "f2_status": "FEASIBLE",
+      "durations": {
+        "fac": 69,
+        "wh": 67,
+        "site": 72
+      },
+      "spans": {
+        "fac": [
+          1,
+          69
+        ],
+        "wh": [
+          4,
+          70
+        ],
+        "site": [
+          5,
+          76
+        ]
+      },
+      "setups": 342,
+      "costs_eur": {
+        "Production lines": 875000000.0,
+        "Welders": 432000000.0,
+        "Trucks, path A": 74000000.0,
+        "Trucks, path B": 74000000.0,
+        "Assembly crew": 324000000.0,
+        "Crane": 1368000000.0,
+        "Holding, plates": 1008497.88,
+        "Holding, warehouse": 145855.689,
+        "Holding, site": 1062402.8835,
+        "Setups": 273600000.0
+      },
+      "violations": []
+    },
+    {
+      "name": "min_duration",
+      "cost_eur": 3496492187.292,
+      "weighted_duration_days": 70.6,
+      "cost_lower_bound_eur": 1801604856.0,
+      "certified": false,
+      "f1_status": "FEASIBLE",
+      "f2_status": "FEASIBLE",
+      "durations": {
+        "fac": 69,
+        "wh": 67,
+        "site": 72
+      },
+      "spans": {
+        "fac": [
+          1,
+          69
+        ],
+        "wh": [
+          4,
+          70
+        ],
+        "site": [
+          5,
+          76
+        ]
+      },
+      "setups": 330,
+      "costs_eur": {
+        "Production lines": 950000000.0,
+        "Welders": 432000000.0,
+        "Trucks, path A": 80000000.0,
+        "Trucks, path B": 76000000.0,
+        "Assembly crew": 324000000.0,
+        "Crane": 1368000000.0,
+        "Holding, plates": 1025339.7,
+        "Holding, warehouse": 243791.212,
+        "Holding, site": 1223056.38,
+        "Setups": 264000000.0
+      },
+      "violations": []
+    }
+  ]
+}

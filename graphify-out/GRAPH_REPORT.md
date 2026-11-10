@@ -1,312 +1,308 @@
-# Graph Report - Thesis  (2026-08-17)
+# Graph Report - Thesis  (2026-11-09)
 
 ## Corpus Check
-- 49 files · ~88,447 words
+- 59 files · ~315,661 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 722 nodes · 934 edges · 60 communities (50 shown, 10 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 58 edges (avg confidence: 0.61)
+- 848 nodes · 1138 edges · 55 communities (51 shown, 4 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 66 edges (avg confidence: 0.6)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8382e27a`
+- Built from commit: `ac943abf`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- [[_COMMUNITY_Thesis Project & DES Concepts|Thesis Project & DES Concepts]]
-- [[_COMMUNITY_Research Workflow & Rules|Research Workflow & Rules]]
-- [[_COMMUNITY_Resource Monitoring Layer|Resource Monitoring Layer]]
-- [[_COMMUNITY_SimPy Container & Environment|SimPy Container & Environment]]
-- [[_COMMUNITY_SimPy Simulation Template|SimPy Simulation Template]]
-- [[_COMMUNITY_pymoo Problem Definition|pymoo Problem Definition]]
-- [[_COMMUNITY_Graphify Pipeline & Extraction|Graphify Pipeline & Extraction]]
-- [[_COMMUNITY_Multi-Criteria Decision Making|Multi-Criteria Decision Making]]
-- [[_COMMUNITY_Many-Objective Optimization|Many-Objective Optimization]]
-- [[_COMMUNITY_Multi-Objective Optimization|Multi-Objective Optimization]]
-- [[_COMMUNITY_Single-Objective Baseline|Single-Objective Baseline]]
-- [[_COMMUNITY_Graphify Incremental Update|Graphify Incremental Update]]
-- [[_COMMUNITY_Graphify Video Transcription|Graphify Video Transcription]]
-- [[_COMMUNITY_Community 13|Community 13]]
-- [[_COMMUNITY_Community 14|Community 14]]
-- [[_COMMUNITY_Community 15|Community 15]]
-- [[_COMMUNITY_Community 16|Community 16]]
-- [[_COMMUNITY_Community 17|Community 17]]
-- [[_COMMUNITY_Community 18|Community 18]]
-- [[_COMMUNITY_Community 19|Community 19]]
-- [[_COMMUNITY_Community 20|Community 20]]
-- [[_COMMUNITY_Community 21|Community 21]]
-- [[_COMMUNITY_Community 22|Community 22]]
-- [[_COMMUNITY_Community 23|Community 23]]
-- [[_COMMUNITY_Community 24|Community 24]]
-- [[_COMMUNITY_Community 25|Community 25]]
-- [[_COMMUNITY_Community 26|Community 26]]
-- [[_COMMUNITY_Community 27|Community 27]]
-- [[_COMMUNITY_Community 28|Community 28]]
-- [[_COMMUNITY_Community 29|Community 29]]
-- [[_COMMUNITY_Community 30|Community 30]]
-- [[_COMMUNITY_Community 31|Community 31]]
-- [[_COMMUNITY_Community 32|Community 32]]
-- [[_COMMUNITY_Community 33|Community 33]]
-- [[_COMMUNITY_Community 34|Community 34]]
-- [[_COMMUNITY_Community 35|Community 35]]
-- [[_COMMUNITY_Community 36|Community 36]]
-- [[_COMMUNITY_Community 37|Community 37]]
-- [[_COMMUNITY_Community 38|Community 38]]
-- [[_COMMUNITY_Community 39|Community 39]]
-- [[_COMMUNITY_Community 40|Community 40]]
-- [[_COMMUNITY_Community 41|Community 41]]
-- [[_COMMUNITY_Community 42|Community 42]]
-- [[_COMMUNITY_Community 43|Community 43]]
-- [[_COMMUNITY_Community 44|Community 44]]
-- [[_COMMUNITY_Community 45|Community 45]]
-- [[_COMMUNITY_Community 46|Community 46]]
-- [[_COMMUNITY_Community 47|Community 47]]
-- [[_COMMUNITY_Community 48|Community 48]]
-- [[_COMMUNITY_Community 49|Community 49]]
-- [[_COMMUNITY_Community 50|Community 50]]
-- [[_COMMUNITY_Community 51|Community 51]]
-- [[_COMMUNITY_Community 55|Community 55]]
-- [[_COMMUNITY_Community 57|Community 57]]
-- [[_COMMUNITY_Community 59|Community 59]]
+- Thesis Project CLAUDE.md
+- cp_solve.py
+- run_logger.py
+- verification.py
+- StructureData
+- .minimize
+- Graphify Skill
+- evaluate_schedule
+- GridshellCP
+- Pyomo - Mathematical Optimization Modeling
+- cp_plots.py
+- build_merge() Graph Merge Function
+- Graphify Video Transcription via Whisper
+- Pymoo Genetic Operators Reference
+- Pymoo Test Problems Reference
+- Pymoo - Multi-Objective Optimization in Python
+- GridshellMILP
+- Find Skills
+- _SolveProgress
+- DataFrame
+- /graphify
+- Multi-Criteria Decision Making (MCDM)
+- Core Visualization Types
+- data_loader.py
+- Constraint Handling Techniques
+- ModelParameters
+- Obsidian Vault — Note Writing Rules
+- dummy_data.py
+- Identity and Core Behavior
+- Pymoo Algorithms Reference
+- Project Structure and Organization
+- Multi-Objective Optimization Algorithms
+- cp_instance.py
+- Thesis Project — Active State
+- Exact-Solver Pipeline — Usage Guide
+- Single-Objective Optimization Algorithms
+- LaTeX Output Standards
+- pymoo/SKILL.md
+- graphify reference: extra exports and benchmark
+- CPInstance
+- Pareto Front
+- RTK - Rust Token Killer
+- .claude/CLAUDE.md
+- graphify reference: add a URL and watch a folder
+- graphify reference: commit hook and native CLAUDE.md integration
+- graphify reference: query, path, explain
+- graphify reference: incremental update and cluster-only
+- graphify reference: GitHub clone and cross-repo merge
+- graphify reference: transcribe video and audio
+- extraction-spec.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `GridshellMILP` - 34 edges
-2. `ModelParameters` - 26 edges
-3. `StructureData` - 25 edges
-4. `pareto_front()` - 15 edges
-5. `log_record_from_model()` - 15 edges
+1. `CPInstance` - 32 edges
+2. `GridshellCP` - 26 edges
+3. `GridshellMILP` - 26 edges
+4. `StructureData` - 20 edges
+5. `ModelParameters` - 19 edges
 6. `Pyomo - Mathematical Optimization Modeling` - 15 edges
-7. `PayoffTable` - 14 edges
-8. `extract_schedule()` - 14 edges
-9. `solve_and_log()` - 12 edges
-10. `Pymoo - Multi-Objective Optimization in Python` - 12 edges
+7. `log_record_from_model()` - 14 edges
+8. `Pymoo - Multi-Objective Optimization in Python` - 12 edges
+9. `save_all_plots()` - 11 edges
+10. `Schedule` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Constraint Handling Techniques` --semantically_similar_to--> `Inventory Volume Caps and Holding Costs`  [INFERRED] [semantically similar]
   .claude/skills/pymoo/references/constraints_mcdm.md → CLAUDE.md
 - `Thesis Project CLAUDE.md` --references--> `Mathematical Formulation PDF`  [EXTRACTED]
   CLAUDE.md → formulation/main.pdf
-- `SimPy Process Interaction Patterns` --semantically_similar_to--> `Site Assembly Precedence Constraints`  [INFERRED] [semantically similar]
-  .claude/skills/simpy/references/process-interaction.md → CLAUDE.md
+- `_scale()` --uses--> `StructureData`  [INFERRED]
+  src-cpsat/cp_instance.py → src/data_loader.py
+- `compare_stage_vars_to_derived()` --calls--> `_check()`  [INFERRED]
+  src/verification.py → src-cpsat/cp_instance.py
 - `Parallel Coordinate Plot (PCP)` --conceptually_related_to--> `Three Objectives: Cost, Time, CO2`  [INFERRED]
   .claude/skills/pymoo/references/visualization.md → CLAUDE.md
-- `Formulate Model Command` --references--> `Formulation Protocol`  [INFERRED]
-  .claude/commands/formulate-model.md → .claude/rules/02-formulation.md
 
 ## Import Cycles
 - None detected.
 
 ## Hyperedges (group relationships)
-- **Formulation-to-Code Consistency Pipeline** — rules_02_formulation_formulation_protocol, rules_04_python_standards_formulation_linkage, rules_05_latex_standards_latex_output_standards [INFERRED 0.85]
-- **Graphify Skill Reference Suite** — skills_graphify_skill_graphify_skill, references_extraction_spec_extraction_subagent_prompt, references_query_query_path_explain, references_exports_extra_exports, references_hooks_commit_hook, references_github_and_merge_github_clone_merge, references_add_watch_add_url_ingest [EXTRACTED 1.00]
-- **Simulation-Based Optimization Core Triad** — rules_01_indentity_simulation_based_moo, rules_01_indentity_des, rules_03_project_and_structure_integration_principle [INFERRED 0.85]
-- **Simulation-Based Optimization Integration: pymoo + SimPy + Thesis Problem** — pymoo_skill, simpy_skill, concept_sbo_integration, concept_three_objectives, concept_elementwise_problem [INFERRED 0.95]
-- **Supply Chain Pipeline Mapped to SimPy Constructs** — concept_supply_chain_pipeline, concept_des_process, concept_des_resource, concept_des_event, concept_des_monitoring [INFERRED 0.85]
+- **Graphify Skill Reference Suite** — skills_graphify_skill_graphify_skill, claude_skills_graphify_references_extraction_spec_extraction_subagent_prompt, claude_skills_graphify_references_query_query_path_explain, claude_skills_graphify_references_exports_extra_exports, claude_skills_graphify_references_hooks_commit_hook, claude_skills_graphify_references_github_and_merge_github_clone_merge, claude_skills_graphify_references_add_watch_add_url_ingest [EXTRACTED 1.00]
 - **Pareto Analysis Workflow: NSGA-II → Pareto Front → MCDM → PCP** — concept_nsga2, concept_pareto_front, concept_mcdm, concept_pcp_visualization [INFERRED 0.85]
+- **Simulation-Based Optimization Core Triad** — claude_rules_01_indentity_simulation_based_moo, claude_rules_01_indentity_des, rules_03_project_and_structure_integration_principle [INFERRED 0.85]
 
-## Communities (60 total, 10 thin omitted)
+## Communities (55 total, 4 thin omitted)
 
-### Community 0 - "Thesis Project & DES Concepts"
-Cohesion: 0.22
-Nodes (9): Thesis Project CLAUDE.md, SimPy Event System, SimPy Process (Generator), SimPy Process Interaction Patterns, Site Assembly Precedence Constraints, Steel Gridshell Supply Chain Pipeline, Mathematical Formulation PDF, SimPy Events Reference (+1 more)
+### Community 0 - "Thesis Project CLAUDE.md"
+Cohesion: 0.40
+Nodes (5): Thesis Project CLAUDE.md, Inventory Volume Caps and Holding Costs, Site Assembly Precedence Constraints, Steel Gridshell Supply Chain Pipeline, Mathematical Formulation PDF
 
-### Community 1 - "Research Workflow & Rules"
-Cohesion: 0.20
-Nodes (10): Compare Optimization Methods Command, Optimize Command, Write Simulation Command, Citation Policy, Discrete-Event Simulation (DES), Identity and Core Behavior, Mixed-Integer Linear Programming (MILP), MOEA/D (+2 more)
+### Community 1 - "cp_solve.py"
+Cohesion: 0.13
+Nodes (28): Event days of one solution; instance and requirement order as CPInstance., Schedule, FrontPoint, _point(), _presolve_seconds(), Path, Solve protocol: anchors, the front walk, and saving of every result.…, Result of one solve; ``schedule`` is None when none was found. (+20 more)
 
-### Community 2 - "Resource Monitoring Layer"
+### Community 2 - "run_logger.py"
+Cohesion: 0.13
+Nodes (26): Any, append_run_record(), extract_gap(), extract_iteration_count(), extract_node_count(), _finite_or_none(), _int_or_none(), log_record_from_model() (+18 more)
+
+### Community 3 - "verification.py"
+Cohesion: 0.10
+Nodes (21): compare_stage_vars_to_derived(), compute_true_spans(), extract_schedule(), _int_val(), ConcreteModel, Post-solve constraint verification and schedule extraction for GridshellMILP.…, Value of a Pyomo variable, or *default* if it was never assigned. A variable…, Integer-rounded variable value; *default* if never assigned. (+13 more)
+
+### Community 4 - "StructureData"
 Cohesion: 0.12
-Nodes (28): augmecon_rho(), build_payoff_table(), _clear_epsilon_block(), epsilon_grid(), pareto_filter(), pareto_front(), PayoffTable, Any (+20 more)
+Nodes (25): analytic_lower_bound(), analytic_lower_bound_f1(), analytic_lower_bound_f2(), bound_report(), min_assembly_days(), n_instances(), print_bound_report(), Analytic lower bounds and LP-relaxation diagnostics for GridshellMILP.… (+17 more)
 
-### Community 3 - "SimPy Container & Environment"
-Cohesion: 0.06
-Nodes (47): load_structure_data(), Path, Load and parse a gridshell structure data file into sets and parameters required, Parse a gridshell structure .xlsx file and return a StructureData object.      P, Check all structural invariants stated in formulation/main.tex Section 1.7     (, Parsed structural data for one gridshell project.      Every field maps to a set, StructureData, _validate() (+39 more)
+### Community 5 - ".minimize"
+Cohesion: 0.05
+Nodes (35): ConstrainedProblem, MyBiObjectiveProblem, Custom problem definition example using pymoo. This script demonstrates how to…, Solve custom constrained problem., Custom bi-objective optimization problem. Minimize: f1(x) = x1^2 + x2^2 f2(x) =…, Evaluate objectives for a single solution., Custom constrained bi-objective problem. Minimize: f1(x) = x1 f2(x) = (1 + x2)…, Evaluate objectives and constraints. (+27 more)
 
-### Community 4 - "SimPy Simulation Template"
-Cohesion: 0.12
-Nodes (27): analytic_lower_bound(), analytic_lower_bound_f1(), analytic_lower_bound_f2(), bound_report(), f2_granularity(), min_assembly_days(), n_instances(), print_bound_report() (+19 more)
-
-### Community 5 - "pymoo Problem Definition"
-Cohesion: 0.15
-Nodes (12): ElementwiseProblem, ConstrainedProblem, MyBiObjectiveProblem, Custom problem definition example using pymoo.  This script demonstrates how t, Solve custom constrained problem., Custom bi-objective optimization problem.      Minimize:         f1(x) = x1^2, Evaluate objectives for a single solution., Custom constrained bi-objective problem.      Minimize:         f1(x) = x1 (+4 more)
-
-### Community 6 - "Graphify Pipeline & Extraction"
+### Community 6 - "Graphify Skill"
 Cohesion: 0.14
 Nodes (14): Graphify Knowledge Graph Integration, Add URL and Watch Folder, Extra Exports (Wiki, Neo4j, SVG, GraphML, MCP), Confidence Score Rubric, Extraction Subagent Prompt Specification, Node ID Format Convention, GitHub Clone and Cross-Repo Merge, Git Commit Hook and CLAUDE.md Integration (+6 more)
 
-### Community 7 - "Multi-Criteria Decision Making"
-Cohesion: 0.20
-Nodes (13): apply_pseudo_weights(), compare_different_preferences(), find_extreme_solutions(), main(), Multi-criteria decision making example using pymoo.  This script demonstrates, Find extreme solutions (best in each objective)., Main execution function., Run optimization to obtain Pareto front. (+5 more)
+### Community 7 - "evaluate_schedule"
+Cohesion: 0.18
+Nodes (11): _check_precedence(), _count_setups(), evaluate_schedule(), Evaluation, Re-evaluate a schedule from its event days alone, without the solver. Every…, Append a violation for each broken level or slice precedence., Count runs of consecutive cutting days, summed over the plate groups., Daily profiles (index 0 is day 1), costs in EUR and durations in days. (+3 more)
 
-### Community 8 - "Many-Objective Optimization"
-Cohesion: 0.50
-Nodes (3): Many-objective optimization example using pymoo.  This script demonstrates man, Run many-objective optimization example., run_many_objective_optimization()
-
-### Community 9 - "Multi-Objective Optimization"
-Cohesion: 0.50
-Nodes (3): Multi-objective optimization example using pymoo.  This script demonstrates mu, Run multi-objective optimization example., run_multi_objective_optimization()
-
-### Community 10 - "Single-Objective Baseline"
-Cohesion: 0.50
-Nodes (3): Single-objective optimization example using pymoo.  This script demonstrates b, Run single-objective optimization example., run_single_objective_optimization()
-
-### Community 11 - "Graphify Incremental Update"
-Cohesion: 1.00
-Nodes (3): build_merge() Graph Merge Function, Graphify Incremental Graph Update, Graphify Incremental Update Reference
-
-### Community 13 - "Community 13"
-Cohesion: 0.04
-Nodes (47): Genetic Operators (SBX, PM, OX), Binary GA:, Bitflip Mutation, Bounce Back Repair, Crossover Operators, Custom Mutation, Custom Repair, Custom Sampling (+39 more)
-
-### Community 14 - "Community 14"
-Cohesion: 0.05
-Nodes (42): DTLZ Benchmark Suite, ZDT Benchmark Suite, Ackley Function, BNH (Binh and Korn), Constrained Multi-Objective Problems, Custom Problem Definition, DAS-CMOP, DF Test Suite (+34 more)
-
-### Community 15 - "Community 15"
-Cohesion: 0.06
-Nodes (35): Additional Notes, Algorithm Selection Guide, Benchmark Problems, Best practices:, Common issues and solutions:, Constrained Problems, Core Concepts, Genetic Operator Customization (+27 more)
-
-### Community 16 - "Community 16"
+### Community 8 - "GridshellCP"
 Cohesion: 0.08
-Nodes (19): Objective, SolverFactory, GridshellMILP, SolverResults, Activate one objective, deactivate the other, and solve.          Constraint a, Earliest and latest feasible assembly day for instance (m, k).          Derive, Fix x[m,k,t] = 0 outside each instance's precedence time window.          Opti, Add redundant-but-valid cuts that hand the LP relaxation the         combinator (+11 more)
+Nodes (23): IntervalVar, IntVar, GridshellCP, Hint a previous solution of an identically built model. Parameters ----------…, Create and register an integer variable., Create and register a boolean variable., Create a day variable with domain [1, T_max]., Create the event days c, d^F, d^A, d^B and d^S. (+15 more)
 
-### Community 17 - "Community 17"
+### Community 9 - "Pyomo - Mathematical Optimization Modeling"
 Cohesion: 0.06
 Nodes (33): 1. Diet Problem (Classic Linear Programming), 2. Blending Problem (Chemical/Process Engineering), Anti-Patterns (NEVER), Basic Pattern - Simple Linear Model (Concrete), Best Practices, Common Pitfalls and Solutions, Components, Concrete vs. Abstract Models (+25 more)
 
-### Community 18 - "Community 18"
-Cohesion: 0.18
-Nodes (19): _finish(), load_run_log(), _plot_by_series(), plot_gap_vs_size(), plot_pareto_front(), plot_scaling(), DataFrame, Path (+11 more)
+### Community 10 - "cp_plots.py"
+Cohesion: 0.20
+Nodes (19): Figure, _costs(), _gantt(), _inventory(), _pareto(), _project_horizon(), Path, Result figures for a CP-SAT run. Produces, for the cheapest and fastest… (+11 more)
 
-### Community 19 - "Community 19"
+### Community 11 - "build_merge() Graph Merge Function"
+Cohesion: 1.00
+Nodes (3): build_merge() Graph Merge Function, Graphify Incremental Graph Update, Graphify Incremental Update Reference
+
+### Community 13 - "Pymoo Genetic Operators Reference"
+Cohesion: 0.04
+Nodes (47): Genetic Operators (SBX, PM, OX), Binary GA:, Bitflip Mutation, Bounce Back Repair, Crossover Operators, Custom Mutation, Custom Repair, Custom Sampling (+39 more)
+
+### Community 14 - "Pymoo Test Problems Reference"
+Cohesion: 0.05
+Nodes (42): DTLZ Benchmark Suite, ZDT Benchmark Suite, Ackley Function, BNH (Binh and Korn), Constrained Multi-Objective Problems, Custom Problem Definition, DAS-CMOP, DF Test Suite (+34 more)
+
+### Community 15 - "Pymoo - Multi-Objective Optimization in Python"
+Cohesion: 0.06
+Nodes (35): Additional Notes, Algorithm Selection Guide, Benchmark Problems, Best practices:, Common issues and solutions:, Constrained Problems, Core Concepts, Genetic Operator Customization (+27 more)
+
+### Community 16 - "GridshellMILP"
+Cohesion: 0.08
+Nodes (18): Objective, SolverFactory, GridshellMILP, SolverResults, Activate one objective, deactivate the other, and solve. Constraint activation…, Earliest and latest feasible assembly day for instance (m, k). Derived by…, Fix x[m,k,t] = 0 outside each instance's precedence time window. Optimum-…, Add redundant-but-valid cuts that hand the LP relaxation the combinatorial… (+10 more)
+
+### Community 17 - "Find Skills"
 Cohesion: 0.14
-Nodes (21): append_run_record(), extract_gap(), extract_node_count(), _finite_or_none(), log_record_from_model(), model_size_metrics(), Any, ConcreteModel (+13 more)
+Nodes (13): Common Skill Categories, Find Skills, How to Help Users Find Skills, Step 1: Understand What They Need, Step 2: Check the Leaderboard First, Step 3: Search for Skills, Step 4: Verify Quality Before Recommending, Step 5: Present Options to the User (+5 more)
 
-### Community 20 - "Community 20"
+### Community 18 - "_SolveProgress"
+Cohesion: 0.18
+Nodes (7): Time bar of one solve, annotated with the incumbent, bound and gap. The bar…, Store the objective of a new incumbent and when it was found., Store an improved objective bound., Stop the ticker and close the bar, showing the final status., Redraw the bar periodically until the solve ends., Format the incumbent, bound and relative gap in display units., _SolveProgress
+
+### Community 19 - "DataFrame"
+Cohesion: 0.14
+Nodes (22): _finish(), _latest_per_instance(), load_run_log(), _loglinear_fit(), _plot_by_series(), plot_gap_vs_size(), plot_scaling(), plot_time_growth() (+14 more)
+
+### Community 20 - "/graphify"
 Cohesion: 0.08
 Nodes (25): For /graphify add and --watch, For /graphify query, For the commit hook and native CLAUDE.md integration, For --update and --cluster-only, /graphify, Honesty Rules, Interpreter guard for subcommands, Part A - Structural extraction for code files (+17 more)
 
-### Community 21 - "Community 21"
+### Community 21 - "Multi-Criteria Decision Making (MCDM)"
 Cohesion: 0.10
 Nodes (19): 1. Pseudo-Weights, 2. Compromise Programming, 3. Interactive Decision Making, Advanced MCDM Techniques, Constraint Handling, Constraint-Handling Algorithms, Constraint Handling Guidelines, Decision Making Context (+11 more)
 
-### Community 22 - "Community 22"
+### Community 22 - "Core Visualization Types"
 Cohesion: 0.08
 Nodes (24): Parallel Coordinate Plot (PCP), 1. Algorithm Comparison, 1. Scatter Plots, 2. Many-objective Analysis, 2. Parallel Coordinate Plots (PCP), 3. Decision Making, 3. Heatmap, 4. Convergence Visualization (+16 more)
 
-### Community 23 - "Community 23"
+### Community 23 - "data_loader.py"
+Cohesion: 0.33
+Nodes (6): load_structure_data(), Path, Load and parse a gridshell structure data file into sets and parameters…, Parse a gridshell structure .xlsx file and return a StructureData object.…, Check all structural invariants stated in formulation/main.tex Section 1.7…, _validate()
+
+### Community 24 - "Constraint Handling Techniques"
+Cohesion: 0.33
+Nodes (6): 1. Feasibility First (Default), 2. Penalty Methods, 3. Constraint as Objective, 4. Epsilon-Constraint Handling, 5. Repair Operators, Constraint Handling Techniques
+
+### Community 25 - "ModelParameters"
+Cohesion: 0.16
+Nodes (16): f2_granularity(), Smallest possible spacing between distinct F2 values. Every stage duration is…, Pyomo MILP model for bi-objective optimization of prefabricated steel gridshell…, # NOTE: C30a uses dispatch day (no +L_B), unlike C29a (+L_A). This is, default_parameters(), derive_t_max(), make_parameters(), make_solver_settings() (+8 more)
+
+### Community 26 - "Obsidian Vault — Note Writing Rules"
 Cohesion: 0.20
 Nodes (9): After writing, Citation policy (inherited, non-negotiable), Citing code — three mechanisms, in this order, Content standard, Formatting, Location — the vault is NOT the repo, Obsidian Vault — Note Writing Rules, Required frontmatter (+1 more)
 
-### Community 24 - "Community 24"
+### Community 27 - "dummy_data.py"
 Cohesion: 0.22
-Nodes (9): SimPy Resource Types, Inventory Volume Caps and Holding Costs, 1. Feasibility First (Default), 2. Penalty Methods, 3. Constraint as Objective, 4. Epsilon-Constraint Handling, 5. Repair Operators, Constraint Handling Techniques (+1 more)
+Nodes (14): ndarray, _build_incidence(), generate_dummy_dataset(), generate_scaled_dummy_dataset(), DataFrame, Path, Generate and validate a synthetic dummy dataset for Phase 2a model…, Build a binary (n_mod × n_grp) incidence matrix where: - Each row sums to… (+6 more)
 
-### Community 27 - "Community 27"
-Cohesion: 0.24
-Nodes (14): ndarray, _build_incidence(), generate_dummy_dataset(), generate_scaled_dummy_dataset(), DataFrame, Path, Generate and validate a synthetic dummy dataset for Phase 2a model verification., Build a binary (n_mod × n_grp) incidence matrix where:       - Each row sums to (+6 more)
+### Community 29 - "Identity and Core Behavior"
+Cohesion: 0.05
+Nodes (43): Compare Optimization Methods Command, Formulate Model Command, Optimize Command, Discrete-Event Simulation (DES), Mixed-Integer Linear Programming (MILP), MOEA/D, NSGA-II, Novelty Tagging Labels (STANDARD/NOVEL CANDIDATE/ASSUMPTION/OPEN QUESTION) (+35 more)
 
-### Community 29 - "Community 29"
-Cohesion: 0.19
-Nodes (12): Fonts and Symbol Types, Formulation Protocol, Index Conventions for This Project, Innovation and Novelty Tagging, Mathematical Formulation Rules, Mathematical Notation Standards, Model Quality Checklist, Scope (+4 more)
-
-### Community 30 - "Community 30"
+### Community 30 - "Pymoo Algorithms Reference"
 Cohesion: 0.18
 Nodes (11): MOEA/D Algorithm, NSGA-II Algorithm, NSGA-III Algorithm, Algorithm Selection Guidelines, Constrained Optimization, D-NSGA-II, Dynamic Multi-Objective Algorithms, ISRES (Improved SRES) (+3 more)
 
-### Community 31 - "Community 31"
+### Community 31 - "Project Structure and Organization"
 Cohesion: 0.17
-Nodes (11): Simulation-Based Multi-Objective Optimization (SB-MOO), Data Folder, Directory Layout, Integration Principle, Jupyter notebooks → notebooks/, Project Root, Project Structure and Organization, Python files → src/ (+3 more)
+Nodes (11): Simulation-Based Multi-Objective Optimization (SB-MOO), Python Files vs Jupyter Notebooks Rule, Data Folder, Directory Layout, Integration Principle, Jupyter notebooks → notebooks/, Project Root, Project Structure and Organization (+3 more)
 
-### Community 32 - "Community 32"
+### Community 32 - "Multi-Objective Optimization Algorithms"
 Cohesion: 0.20
 Nodes (10): AGE-MOEA, MOEA/D (Multi-Objective Evolutionary Algorithm based on Decomposition), Multi-Objective Optimization Algorithms, NSGA-II (Non-dominated Sorting Genetic Algorithm II), NSGA-III, R-NSGA-II (Reference Point Based NSGA-II), RVEA (Reference Vector guided Evolutionary Algorithm), SMS-EMOA (+2 more)
 
-### Community 33 - "Community 33"
-Cohesion: 0.20
-Nodes (9): Class Structure, Docstrings, Environment Rule, General Rules, Imports, Naming Conventions, NumPy Docstring Style, Python Code Standards (+1 more)
+### Community 33 - "cp_instance.py"
+Cohesion: 0.14
+Nodes (19): build_instance(), _check(), CPParameters, _down(), _exact(), load_parameters(), Path, Manual parameters and the integer-scaled instance for the CP-SAT model.… (+11 more)
 
-### Community 34 - "Community 34"
+### Community 34 - "Thesis Project — Active State"
 Cohesion: 0.22
 Nodes (8): Current Phase, Current To-Do, Decisions Locked In, Do Not Do, Known Issues and Open Questions, Project Overview, Session Log, Thesis Project — Active State
 
-### Community 35 - "Community 35"
+### Community 35 - "Exact-Solver Pipeline — Usage Guide"
 Cohesion: 0.15
-Nodes (12): 1. Point the pipeline at a dataset, 2. Set / override solver and model parameters, 2b. Check bound quality before trusting a gap, 3. Run one scenario and find its logs, 4. Run a scaling sequence of increasing dimension, 5. Load logs, tabulate, and plot, Bi-objective: use ε-constraint, not weighted sum, Caveat for reporting (applies to every logged run) (+4 more)
+Nodes (12): 1. Point the pipeline at a dataset, 2. Set / override solver and model parameters, 2b. Check bound quality before trusting a gap, 3. Run one scenario and find its logs, 4. Run a scaling sequence of increasing dimension, 5. Load logs, tabulate, and plot, Bi-objective analysis is out of scope for Phase 2a, Caveat for reporting (applies to every logged run) (+4 more)
 
-### Community 36 - "Community 36"
+### Community 36 - "Single-Objective Optimization Algorithms"
 Cohesion: 0.22
 Nodes (9): CMA-ES, Differential Evolution (DE), Genetic Algorithm (GA), MixedVariableGA, Nelder-Mead, Optuna (Mixed-Variable SOO), Particle Swarm Optimization (PSO), Pattern Search (+1 more)
 
-### Community 37 - "Community 37"
-Cohesion: 0.25
-Nodes (7): Formulate Model Command, Equation Style, File Location, LaTeX Output Standards, main.tex Structure, Package and Command Rules, Table Style
+### Community 37 - "LaTeX Output Standards"
+Cohesion: 0.29
+Nodes (6): Equation Style, File Location, LaTeX Output Standards, main.tex Structure, Package and Command Rules, Table Style
 
-### Community 38 - "Community 38"
+### Community 38 - "pymoo/SKILL.md"
 Cohesion: 0.24
 Nodes (8): ElementwiseProblem Interface, Parallel Evaluation (StarmapParallelization), Simulation-Based Optimization Integration, Joblib Interface, Notes, Pymoo Parallelization Reference, Starmap Interface (Threads or Processes), When to Use
 
-### Community 39 - "Community 39"
+### Community 39 - "graphify reference: extra exports and benchmark"
 Cohesion: 0.25
 Nodes (7): graphify reference: extra exports and benchmark, Step 6b - Wiki (only if --wiki flag), Step 7 - Neo4j export (only if --neo4j or --neo4j-push flag), Step 7b - SVG export (only if --svg flag), Step 7c - GraphML export (only if --graphml flag), Step 7d - MCP server (only if --mcp flag), Step 8 - Token reduction benchmark (only if total_words > 5000)
 
-### Community 40 - "Community 40"
-Cohesion: 0.25
-Nodes (8): Before Any Formulation or Implementation, Behavioral Protocol, Communication Style and Intellectual Honesty, During Formulation, Explanations, Innovation Requirement, Precision and Rigor, Novelty Tagging Labels (STANDARD/NOVEL CANDIDATE/ASSUMPTION/OPEN QUESTION)
+### Community 40 - "CPInstance"
+Cohesion: 0.16
+Nodes (18): CPInstance, Return the spacing of the F2 lattice, in hundredths of a day., Integer data consumed by the model builder. Volumes are in cm3, money in micro-…, _assembly_days(), _consolidated_dispatch(), _cut_days(), greedy_schedule(), _module_days() (+10 more)
 
-### Community 41 - "Community 41"
-Cohesion: 0.33
-Nodes (6): SimPy Monitoring Patterns, Multi-Criteria Decision Making, Pareto Front, Three Objectives: Cost, Time, CO2, Pymoo Constraints and MCDM Reference, SimPy Monitoring Reference
+### Community 41 - "Pareto Front"
+Cohesion: 0.50
+Nodes (4): Multi-Criteria Decision Making, Pareto Front, Three Objectives: Cost, Time, CO2, Pymoo Constraints and MCDM Reference
 
-### Community 42 - "Community 42"
+### Community 42 - "RTK - Rust Token Killer"
 Cohesion: 0.40
 Nodes (4): Hook-Based Usage, Installation Verification, Meta Commands (always use rtk directly), RTK - Rust Token Killer
 
-### Community 43 - "Community 43"
-Cohesion: 0.50
-Nodes (4): Algorithms and Solvers, Application Domain, Domain Expertise, Optimization
-
-### Community 44 - "Community 44"
+### Community 44 - ".claude/CLAUDE.md"
 Cohesion: 0.50
 Nodes (3): graphify, graphify, My Core Instructions
 
-### Community 45 - "Community 45"
+### Community 45 - "graphify reference: add a URL and watch a folder"
 Cohesion: 0.50
 Nodes (3): For /graphify add, For --watch, graphify reference: add a URL and watch a folder
 
-### Community 46 - "Community 46"
+### Community 46 - "graphify reference: commit hook and native CLAUDE.md integration"
 Cohesion: 0.50
 Nodes (3): For git commit hook, For native CLAUDE.md integration, graphify reference: commit hook and native CLAUDE.md integration
 
-### Community 47 - "Community 47"
+### Community 47 - "graphify reference: query, path, explain"
 Cohesion: 0.50
 Nodes (3): For /graphify explain, For /graphify path, graphify reference: query, path, explain
 
-### Community 48 - "Community 48"
+### Community 48 - "graphify reference: incremental update and cluster-only"
 Cohesion: 0.50
 Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphify reference: incremental update and cluster-only
 
 ## Knowledge Gaps
-- **309 isolated node(s):** `Path`, `ConcreteModel`, `My Core Instructions`, `graphify`, `Meta Commands (always use rtk directly)` (+304 more)
+- **313 isolated node(s):** `Meta Commands (always use rtk directly)`, `Installation Verification`, `Hook-Based Usage`, `File Location`, `main.tex Structure` (+308 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Pymoo Genetic Operators Reference` connect `Community 13` to `Community 38`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
-- **Why does `Pymoo Test Problems Reference` connect `Community 14` to `Community 38`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
-- **Why does `Pymoo - Multi-Objective Optimization in Python` connect `Community 15` to `Community 38`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
-- **Are the 7 inferred relationships involving `GridshellMILP` (e.g. with `PayoffTable` and `Any`) actually correct?**
-  _`GridshellMILP` has 7 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 18 inferred relationships involving `ModelParameters` (e.g. with `Objective` and `SolverFactory`) actually correct?**
-  _`ModelParameters` has 18 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 18 inferred relationships involving `StructureData` (e.g. with `Objective` and `SolverFactory`) actually correct?**
-  _`StructureData` has 18 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Custom problem definition example using pymoo.  This script demonstrates how t`, `Custom bi-objective optimization problem.      Minimize:         f1(x) = x1^2`, `Evaluate objectives for a single solution.` to the rest of the system?**
-  _423 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `GridshellCP` connect `GridshellCP` to `CPInstance`, `cp_solve.py`, `.minimize`, `cp_instance.py`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+- **Why does `StructureData` connect `StructureData` to `cp_instance.py`, `verification.py`, `GridshellMILP`, `data_loader.py`, `ModelParameters`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Why does `CPInstance` connect `CPInstance` to `cp_instance.py`, `cp_solve.py`, `evaluate_schedule`, `GridshellCP`, `cp_plots.py`?**
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+- **Are the 20 inferred relationships involving `CPInstance` (e.g. with `_gantt()` and `_inventory()`) actually correct?**
+  _`CPInstance` has 20 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 2 inferred relationships involving `GridshellMILP` (e.g. with `StructureData` and `ModelParameters`) actually correct?**
+  _`GridshellMILP` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 12 inferred relationships involving `StructureData` (e.g. with `analytic_lower_bound()` and `analytic_lower_bound_f1()`) actually correct?**
+  _`StructureData` has 12 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 11 inferred relationships involving `ModelParameters` (e.g. with `analytic_lower_bound()` and `analytic_lower_bound_f1()`) actually correct?**
+  _`ModelParameters` has 11 INFERRED edges - model-reasoned connections that need verification._
